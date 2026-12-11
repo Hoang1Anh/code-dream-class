@@ -14,6 +14,7 @@ import { LichHocNen, type LoiNhac } from "./lichHoc"
 import { type HoSoMay, luuTru } from "./luuTru"
 import { PhienHoc, guiBuHangDoi } from "./phienHoc"
 import { capNhatTuKhoiDong, moLucKhoiDong } from "./tuKhoiDong"
+import { laCuaSoGiaoVien, moCheDoGiaoVien } from "./cheDoGiaoVien"
 
 const cauHinh = docCauHinh()
 const api = new ApiQltt(cauHinh.apiBaseUrl)
@@ -214,11 +215,13 @@ function laGiaoDienApp(url: string) {
 app.on("web-contents-created", (_e, wc) => {
   if (wc.getType() === "webview") return
   // Cửa sổ app có preload mở API window.cdc: không cho điều hướng / mở trang ngoài (kéo thả link, link lạ…)
+  // cửa sổ chế độ giáo viên (web QLTT) có bộ lọc riêng trong cheDoGiaoVien.ts
+  const laGv = () => laCuaSoGiaoVien(BrowserWindow.fromWebContents(wc))
   wc.on("will-navigate", (e, url) => {
-    if (!laGiaoDienApp(url)) e.preventDefault()
+    if (!laGiaoDienApp(url) && !laGv()) e.preventDefault()
   })
   wc.on("will-redirect", (e, url) => {
-    if (!laGiaoDienApp(url)) e.preventDefault()
+    if (!laGiaoDienApp(url) && !laGv()) e.preventDefault()
   })
   wc.setWindowOpenHandler(() => ({ action: "deny" }))
 })
@@ -367,6 +370,14 @@ ipcMain.handle("cdc:vao-lop", (_e, hoSoId: string, buoiHocId: string, thuMuc: st
 }, hoSoId))
 
 ipcMain.handle("cdc:phien", () => phien?.trangThai ?? null)
+
+// Chế độ giáo viên: chỉ mở khi máy không trong giờ học (máy HS đang bị khoá thì không cho)
+ipcMain.handle("cdc:mo-giao-vien", () => {
+  if (phien) return { ok: false, loi: "Máy đang trong giờ học, không mở được chế độ giáo viên" }
+  cuaSo?.hide()
+  moCheDoGiaoVien(cauHinh.webUrl, () => { if (!dangThoat) cuaSo?.show() })
+  return { ok: true }
+})
 
 ipcMain.handle("cdc:mo-ide", (_e, ten: string) => boc(async () => {
   if (!phien) throw new Error("Em chưa vào lớp")

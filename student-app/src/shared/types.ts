@@ -186,6 +186,8 @@ export interface CdcApi {
   kichHoat(maHocSinh: string, ma: string, cach?: CachDangNhap): Promise<KetQua<HoSoTomTat>>
   /** HS ngoài vào buổi GV ngoài: họ tên + mã buổi */
   thamGiaNgoai(hoTen: string, maBuoi: string): Promise<KetQua<HoSoTomTat>>
+  /** Giáo viên ngoài: mở cửa sổ giáo viên (web QLTT) để tạo buổi và giám sát */
+  moGiaoVien(): Promise<KetQua>
   /** Các lớp của em (kèm buổi hôm nay nếu có) */
   lopCuaEm(hoSoId: string): Promise<KetQua<LopCuaEm[]>>
   buoiHomNay(hoSoId: string): Promise<KetQua<BuoiHomNay | null>>

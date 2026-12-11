@@ -1,5 +1,6 @@
 {
   "apiBaseUrl": "https://classapi.codedream.edu.vn",
   "cdojUrl": "https://oj.codedream.edu.vn",
+  "webUrl": "https://class.codedream.edu.vn",
   "nhipGiay": 10
 }

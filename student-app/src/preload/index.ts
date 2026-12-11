@@ -12,6 +12,7 @@ const cdc: CdcApi = {
   dsHoSo: () => ipcRenderer.invoke("cdc:ds-ho-so"),
   kichHoat: (maHocSinh, ma, cach) => ipcRenderer.invoke("cdc:kich-hoat", maHocSinh, ma, cach ?? "ma_kich_hoat"),
   thamGiaNgoai: (hoTen, maBuoi) => ipcRenderer.invoke("cdc:tham-gia-ngoai", hoTen, maBuoi),
+  moGiaoVien: () => ipcRenderer.invoke("cdc:mo-giao-vien"),
   lopCuaEm: (hoSoId) => ipcRenderer.invoke("cdc:lop-cua-em", hoSoId),
   buoiHomNay: (hoSoId) => ipcRenderer.invoke("cdc:buoi-hom-nay", hoSoId),
   dsThuMucGoiY: (hoSoId) => ipcRenderer.invoke("cdc:ds-thu-muc", hoSoId),

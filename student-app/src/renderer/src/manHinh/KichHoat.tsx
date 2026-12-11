@@ -33,6 +33,11 @@ export function KichHoat({ coHoSo, onXong, onHuy }: { coHoSo: boolean; onXong: (
     else setLoi(kq.loi)
   }
 
+  const moGiaoVien = async () => {
+    const kq = await window.cdc.moGiaoVien()
+    if (!kq.ok) setLoi(kq.loi)
+  }
+
   const doiTab = (moi: Tab) => { setTab(moi); setMa(""); setLoi(undefined) }
 
   return (
@@ -45,6 +50,12 @@ export function KichHoat({ coHoSo, onXong, onHuy }: { coHoSo: boolean; onXong: (
           <div style={{ fontSize: 18, lineHeight: 1.5, color: "#DCCDF2" }}>
             Đăng nhập một lần, máy sẽ ghi nhớ em. Sau đó em chỉ cần chọn lớp để vào học.
           </div>
+        </div>
+        <div style={{ marginTop: "auto", paddingTop: 32, display: "flex", flexDirection: "column", gap: 8 }}>
+          <div style={{ fontSize: 15, color: "#DCCDF2" }}>Thầy cô dạy học viên ngoài trung tâm?</div>
+          <button type="button" className="nut" style={{ height: 48, alignSelf: "flex-start" }} onClick={() => void moGiaoVien()}>
+            Đăng nhập giáo viên
+          </button>
         </div>
       </div>
       <form className="vao-lop-phai" style={{ maxWidth: 720 }} onSubmit={(e) => { e.preventDefault(); void gui() }}>
