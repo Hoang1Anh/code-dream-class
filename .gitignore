@@ -1,0 +1,11 @@
+.DS_Store
+node_modules/
+# Build / bộ cài
+student-app/out/
+student-app/dist/
+*.tsbuildinfo
+# Agent Windows: build bằng "npm run build:agent-win" (dotnet) vào resources/windows
+student-app/native/windows/CdcAgent/bin/
+student-app/native/windows/CdcAgent/obj/
+student-app/resources/windows/*
+!student-app/resources/windows/.gitkeep

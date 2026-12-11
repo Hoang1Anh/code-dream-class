@@ -1,0 +1,42 @@
+appId: vn.edu.codedream.class
+productName: Code Dream Class
+directories:
+  output: dist
+  buildResources: resources
+files:
+  - out/**/*
+  - package.json
+extraResources:
+  - from: resources/windows
+    to: windows
+    filter: ["*.exe", "*.exe.config"]
+  # bản cài dùng cấu hình prod (https); config.json chỉ dùng khi chạy dev
+  - from: config.prod.json
+    to: config.json
+  - from: resources/khay
+    to: khay
+    filter: ["*.png"]
+icon: resources/icon.png
+win:
+  # máy học sinh gần như toàn x64; build từ Mac chip M vẫn ra bản x64
+  target:
+    - target: nsis
+      arch: [x64]
+  artifactName: CodeDreamClass-Setup-${version}.${ext}
+nsis:
+  oneClick: false
+  perMachine: true
+  allowToChangeInstallationDirectory: true
+mac:
+  target: [dmg]
+  category: public.app-category.education
+  hardenedRuntime: true
+  entitlementsInherit: resources/mac/entitlements.plist
+  extendInfo:
+    NSCameraUsageDescription: Google Meet trong giờ học cần dùng camera.
+    NSMicrophoneUsageDescription: Google Meet trong giờ học cần dùng micro.
+    NSAppleEventsUsageDescription: Code Dream Class cần biết ứng dụng đang mở để giám sát giờ học.
+linux:
+  target: [AppImage, deb]
+  category: Education
+  maintainer: Code Dream
