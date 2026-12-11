@@ -1,5 +1,5 @@
 import type { IdeInfo } from "@shared/types"
-import { type NenTang, type TienTrinh, type TuyChonKhoa, laConChau, tapChan, tapDuocPhepTruoc, tapIde, tenDep } from "./chung"
+import { CHA_DO_HS_MO, DONG_LENH_NGAM, type NenTang, type TienTrinh, type TuyChonKhoa, laConChau, tapChan, tapDuocPhepTruoc, tapIde, tenDep } from "./chung"
 import { taoNenTang } from "./index"
 
 const CHU_KY_MS = 1500
@@ -79,6 +79,8 @@ export class BoKhoaMay {
   private async quetTienTrinh() {
     this.dsTienTrinh = await this.nen.layTienTrinh()
     const chaCua = new Map(this.dsTienTrinh.map((t) => [t.pid, t.ppid]))
+    const tenCua = new Map(this.dsTienTrinh.map((t) => [t.pid, t.ten]))
+    const fg = await this.nen.layPidCuaSoTruoc().catch(() => null)
     const cdc = this.pidCuaCdc()
     const pidIde = new Set(this.dsTienTrinh.filter((t) => this.ide.has(t.ten)).map((t) => t.pid))
     for (const t of this.dsTienTrinh) {
@@ -90,10 +92,13 @@ export class BoKhoaMay {
       // terminal/cmd do IDE mở để chạy bài thì cho phép
       if (!this.chan.has(t.ten) || laConChau(t.pid, pidIde, chaCua)) continue
       await this.nen.dongTienTrinh(t.pid)
+      const cha = tenCua.get(t.ppid)
+      if (DONG_LENH_NGAM[this.nen.ten].has(t.ten) && t.pid !== fg && !(cha && CHA_DO_HS_MO[this.nen.ten].has(cha))) continue
       const lanTruoc = this.daBao.get(t.ten) ?? 0
       if (Date.now() - lanTruoc > BAO_LAI_APP_SAU_MS) {
         this.daBao.set(t.ten, Date.now())
-        this.tc.onViPham({ loai: "mo_app_cam", tenApp: tenDep(t.ten) })
+        this.tc.onViPham({ loai: "mo_app_cam", tenApp: tenDep(t.ten),
+          cha: cha && cha !== "explorer" && !this.chan.has(cha) ? tenDep(cha) : undefined })
       }
     }
   }

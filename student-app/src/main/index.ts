@@ -182,7 +182,8 @@ function chanPhimTat(wc: WebContents) {
 
 function chinhSachWeb(): string[] {
   const goc = phien?.phien.vaoLop.chinh_sach.web_cho_phep ?? []
-  return [...goc, tenMien(cauHinh.cdojUrl)]
+  // trang của trung tâm (CDOJ, codedream.edu.vn) luôn được mở
+  return [...goc, tenMien(cauHinh.cdojUrl), "codedream.edu.vn", "*.codedream.edu.vn"]
 }
 
 function caiDatSession() {
@@ -227,9 +228,11 @@ app.on("web-contents-created", (_e, wc) => {
   webviews.add(wc)
   wc.once("destroyed", () => webviews.delete(wc))
   chanPhimTat(wc)
-  const kiemTra = (e: { preventDefault: () => void }, url: string) => {
+  const kiemTra = (e: { preventDefault: () => void; isMainFrame?: boolean }, url: string) => {
     if (duocMo(url, chinhSachWeb())) return
     e.preventDefault()
+    // khung con (quảng cáo / đo lượt xem như *.doubleclick.net do trang tự tải) chỉ chặn, không tính là HS mở trang
+    if (e.isMainFrame === false) return
     phien?.baoWebCam(tenMien(url))
   }
   wc.on("will-navigate", kiemTra)

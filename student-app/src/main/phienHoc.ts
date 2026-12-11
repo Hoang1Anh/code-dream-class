@@ -93,7 +93,7 @@ export class PhienHoc {
 
   private xuLyViPham(v: ViPham) {
     if (v.loai === "mo_app_cam") {
-      this.ghi("mo_app_cam", `mở ${v.tenApp}`, { app: v.tenApp })
+      this.ghi("mo_app_cam", `mở ${v.tenApp}${v.cha ? ` (do ${v.cha} mở)` : ""}`, { app: v.tenApp, ...(v.cha ? { cha: v.cha } : {}) })
       this.canhBao(`${v.tenApp} không dùng được trong giờ học`,
         `Máy đã đóng ${v.tenApp} giúp em. Thầy cô đã nhận được thông báo. Em quay lại bài học nhé!`)
     } else if (v.loai === "usb") {
@@ -104,7 +104,13 @@ export class PhienHoc {
     }
   }
 
+  private readonly daBaoWeb = new Map<string, number>()
+
   baoWebCam(tenMien: string) {
+    // cùng một trang chỉ ghi 1 lần mỗi phút (trang tự chuyển hướng nhiều lần không thành nhiều vi phạm)
+    const lanTruoc = this.daBaoWeb.get(tenMien) ?? 0
+    if (Date.now() - lanTruoc < 60_000) return
+    this.daBaoWeb.set(tenMien, Date.now())
     this.ghi("mo_web_cam", `mở trang ${tenMien}`, { url: tenMien })
     this.canhBao(`Trang ${tenMien} không mở được trong giờ học`,
       "Trong giờ học em chỉ dùng Google Meet và CDOJ. Thầy cô đã nhận được thông báo.")

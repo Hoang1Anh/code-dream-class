@@ -10,7 +10,7 @@ export interface TienTrinh {
 }
 
 export type ViPham =
-  | { loai: "mo_app_cam"; tenApp: string }
+  | { loai: "mo_app_cam"; tenApp: string; /** app đã mở nó (vd cmd do một chương trình khác chạy ngầm) */ cha?: string }
   | { loai: "usb"; o: string }
   | { loai: "can_thiep"; noiDung: string }
 
@@ -108,6 +108,21 @@ export function laConChau(pid: number, goc: Set<number>, chaCua: Map<number, num
     p = chaCua.get(p)
   }
   return false
+}
+
+/**
+ * Cửa sổ dòng lệnh mà chương trình khác chạy ngầm (cập nhật phần mềm, trình gõ, driver…) chứ không phải HS mở:
+ * vẫn đóng để không ai dùng nó tắt CDC, nhưng không tính vi phạm. HS tự mở thì cha là explorer hoặc nó nằm ở trước.
+ */
+export const DONG_LENH_NGAM: Record<NenTang["ten"], Set<string>> = {
+  windows: new Set(["cmd", "powershell", "pwsh", "conhost"]),
+  mac: new Set(),
+  linux: new Set(),
+}
+export const CHA_DO_HS_MO: Record<NenTang["ten"], Set<string>> = {
+  windows: new Set(["explorer", "windowsterminal", "openconsole"]),
+  mac: new Set(),
+  linux: new Set(),
 }
 
 export const tapDuocPhepTruoc = (nenTang: NenTang["ten"]) => new Set(DUOC_PHEP_TRUOC[nenTang])
