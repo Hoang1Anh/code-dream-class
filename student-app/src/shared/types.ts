@@ -10,6 +10,8 @@ export interface HoSoRead {
   ho_ten: string
   ghi_nho_den: string
   thu_muc_lam_bai: string
+  /** em vào lớp do GV ngoài trung tâm tạo (không phải học viên trung tâm) */
+  la_hoc_sinh_ngoai?: boolean
 }
 
 export interface GiaHanResponse {
@@ -22,6 +24,15 @@ export interface KichHoatResponse {
   khoa_khan_cap: string
   token: string
   ho_so: HoSoRead
+  /** vào bằng mã lớp (không Mã HV): kết quả xin vào lớp */
+  xin_vao?: XinVaoLop | null
+}
+
+/** Em xin vào lớp bằng mã lớp: vào luôn (lớp tự vào / đã trong lớp) hoặc chờ thầy cô duyệt */
+export interface XinVaoLop {
+  trang_thai: "thanh_vien" | "cho_duyet"
+  ten_lop: string
+  thong_bao: string
 }
 
 export interface BuoiHomNay {
@@ -56,13 +67,42 @@ export interface ChinhSachMay {
 export interface LopCuaEm {
   lop_id: string
   ten_lop: string
-  ma_lop: string
+  ma_lop?: string | null
+  /** em đã xin vào, đang chờ thầy cô duyệt */
+  cho_duyet?: boolean
   link_meet?: string | null
   buoi?: BuoiHomNay | null
   buoi_ke_tiep?: string | null
 }
 
 export type CachDangNhap = "mat_khau" | "ma_lop" | "ma_kich_hoat"
+
+/** Bước 1 vào bằng mã lớp */
+export interface MaLopInfo {
+  ten_lop: string
+  can_duyet: boolean
+  buoi_ke_tiep?: string | null
+}
+
+/**
+ * Em không có Mã HV (ngoài trung tâm, không tài khoản): họ tên + ngày sinh bắt buộc.
+ * da_hoc: đã từng học -> dùng lại hồ sơ cũ; chưa -> tạo hồ sơ mới với thông tin em điền.
+ */
+export interface ThongTinHocVienNgoai {
+  ho_ten: string
+  ngay_sinh: string
+  da_hoc: boolean
+  lop?: string
+  truong?: string
+  sdt_ph?: string
+}
+
+/** Một tab trang web trong giờ học; url = trang đầu (nút ↺ quay về đây) */
+export interface TrangLop {
+  ma: string
+  ten: string
+  url: string
+}
 
 export interface VaoLopResponse {
   hoc_sinh_buoi_id: string
@@ -74,6 +114,9 @@ export interface VaoLopResponse {
   ma_meet: string
   ten_tren_meet: string
   link_meet?: string | null
+  link_oj?: string | null
+  /** Meet, OJ của lớp rồi các trang mở sẵn (server cũ không gửi: app tự dựng Meet + CDOJ) */
+  trang?: TrangLop[]
   ma_thoat_bam: string
   ma_thoat_salt: string
   tu_mo_luc: string
@@ -154,6 +197,7 @@ export interface HoSoTomTat {
   ma_hoc_sinh?: string | null
   ghi_nho_den: string
   thu_muc_lam_bai: string
+  la_hoc_sinh_ngoai?: boolean
 }
 
 export interface TrangThaiPhien {
@@ -181,13 +225,22 @@ export interface KetQua<T = undefined> {
 }
 
 export interface CdcApi {
+  /** Hồ sơ đang đăng nhập trên máy (mỗi máy chỉ một học sinh: mảng 0 hoặc 1 phần tử) */
   dsHoSo(): Promise<HoSoTomTat[]>
   /** Đăng nhập máy: Mã HV + mật khẩu / mã lớp / mã kích hoạt */
   kichHoat(maHocSinh: string, ma: string, cach?: CachDangNhap): Promise<KetQua<HoSoTomTat>>
-  /** HS ngoài vào buổi GV ngoài: họ tên + mã buổi */
-  thamGiaNgoai(hoTen: string, maBuoi: string): Promise<KetQua<HoSoTomTat>>
+  /** Bước 1 đăng nhập bằng mã lớp: lớp trung tâm hay lớp GV ngoài */
+  kiemTraMaLop(maLop: string): Promise<KetQua<MaLopInfo>>
+  /** Em không có Mã HV: họ tên + ngày sinh + mã lớp (đã học / chưa học), rồi xin vào lớp */
+  vaoBangMaLop(maLop: string, thongTin: ThongTinHocVienNgoai): Promise<KetQua<{ hoSo: HoSoTomTat; xinVao?: XinVaoLop | null }>>
+  /** Em đã đăng nhập xin vào thêm lớp bằng mã lớp */
+  xinVaoLop(hoSoId: string, maLop: string): Promise<KetQua<XinVaoLop>>
   /** Giáo viên ngoài: mở cửa sổ giáo viên (web QLTT) để tạo buổi và giám sát */
   moGiaoVien(): Promise<KetQua>
+  /** Đăng xuất em đang đăng nhập (token bị thu hồi trên server) */
+  dangXuat(): Promise<KetQua>
+  /** Hồ sơ trên máy vừa đổi (đăng nhập em khác, đăng xuất, trung tâm gỡ máy) — lyDo để báo em */
+  onHoSoDoi(cb: (lyDo?: string) => void): () => void
   /** Các lớp của em (kèm buổi hôm nay nếu có) */
   lopCuaEm(hoSoId: string): Promise<KetQua<LopCuaEm[]>>
   buoiHomNay(hoSoId: string): Promise<KetQua<BuoiHomNay | null>>

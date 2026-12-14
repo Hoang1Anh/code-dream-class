@@ -1,5 +1,5 @@
-import type { ThongBaoPhien, TrangThaiPhien } from "@shared/types"
-import { useEffect, useState } from "react"
+import type { ThongBaoPhien, TrangLop, TrangThaiPhien } from "@shared/types"
+import { useEffect, useRef, useState } from "react"
 import { phutToi } from "../gio"
 import { Logo } from "../thanhPhan/Logo"
 
@@ -17,7 +17,13 @@ const IconCode = () => (
 
 export function TrongBuoi({ phien }: { phien: TrangThaiPhien }) {
   const v = phien.vaoLop
-  const [tab, setTab] = useState<"meet" | "oj">("meet")
+  // tab trang web: Meet, OJ của lớp, rồi trang mở sẵn theo lớp (server cũ không gửi `trang` thì dựng Meet + CDOJ)
+  const dsTrang: TrangLop[] = v.trang?.length ? v.trang : [
+    { ma: "meet", ten: "Google Meet", url: v.link_meet || "https://meet.google.com/" },
+    { ma: "oj", ten: "CDOJ — Luyện tập", url: v.link_oj || phien.cdojUrl },
+  ]
+  const [tab, setTab] = useState<string>(dsTrang[0].ma)
+  const webviewRef = useRef<Record<string, (HTMLElement & { loadURL?: (u: string) => Promise<void> }) | null>>({})
   const [hopThoai, setHopThoai] = useState<HopThoai[]>([])
   const [ma, setMa] = useState("")
   const [loiMa, setLoiMa] = useState<string>()
@@ -35,9 +41,14 @@ export function TrongBuoi({ phien }: { phien: TrangThaiPhien }) {
 
   const hienTai = hopThoai[0]
   const dong = () => setHopThoai((ds) => ds.slice(1))
-  const chuyenTab = (t: "meet" | "oj") => {
-    setTab(t)
-    void window.cdc.baoChuyenTab(t === "meet" ? "Google Meet" : "CDOJ")
+  const chuyenTab = (t: TrangLop) => {
+    setTab(t.ma)
+    void window.cdc.baoChuyenTab(t.ten)
+  }
+  /** Nút ↺: tab về đúng trang đầu (em bấm lung tung đi lạc thì quay về) */
+  const veTrangDau = (t: TrangLop) => {
+    setTab(t.ma)
+    void webviewRef.current[t.ma]?.loadURL?.(t.url)
   }
   const moIde = async (ten: string) => {
     setLoiIde(undefined)
@@ -88,20 +99,27 @@ export function TrongBuoi({ phien }: { phien: TrangThaiPhien }) {
 
         <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0 }}>
           <div className="tab-bar">
-            <button type="button" className={`tab ${tab === "meet" ? "chon" : ""}`} onClick={() => chuyenTab("meet")}>Google Meet</button>
-            <button type="button" className={`tab ${tab === "oj" ? "chon" : ""}`} onClick={() => chuyenTab("oj")}>CDOJ — Luyện tập</button>
+            {dsTrang.map((t) => (
+              <span key={t.ma} className={`tab ${tab === t.ma ? "chon" : ""}`} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <button type="button" onClick={() => chuyenTab(t)}
+                  style={{ border: 0, background: "none", color: "inherit", font: "inherit", padding: 0, cursor: "pointer" }}>{t.ten}</button>
+                <button type="button" title={`Về trang đầu của ${t.ten}`} aria-label={`Về trang đầu của ${t.ten}`} onClick={() => veTrangDau(t)}
+                  style={{ border: 0, background: "none", color: "inherit", fontSize: 16, padding: "0 2px", cursor: "pointer", opacity: 0.75 }}>↺</button>
+              </span>
+            ))}
           </div>
           {tab === "meet" && (
             <div className="ten-meet">
-              Khi Meet hỏi tên, em gõ đúng dòng này: <b>{v.ten_tren_meet}</b>
+              Không cần tài khoản Google: app tự chọn “khách” và điền tên, em bấm “Join now” / “Ask to join”. Tên phải đúng: <b>{v.ten_tren_meet}</b>
               <button type="button" className="nut nut-chinh" style={{ height: 34, padding: "0 16px", fontSize: 14 }} onClick={() => void copyTen()}>
                 {daCopy ? "Đã sao chép" : "Sao chép tên"}</button>
             </div>
           )}
           <div className="vung-web">
-            <webview src={v.link_meet || "https://meet.google.com/"} partition="persist:cdc"
-              style={{ visibility: tab === "meet" ? "visible" : "hidden" }} />
-            <webview src={phien.cdojUrl} partition="persist:cdc" style={{ visibility: tab === "oj" ? "visible" : "hidden" }} />
+            {dsTrang.map((t) => (
+              <webview key={t.ma} ref={(el: HTMLElement | null) => { webviewRef.current[t.ma] = el }} src={t.url} partition="persist:cdc"
+                style={{ visibility: tab === t.ma ? "visible" : "hidden" }} />
+            ))}
           </div>
         </div>
       </div>

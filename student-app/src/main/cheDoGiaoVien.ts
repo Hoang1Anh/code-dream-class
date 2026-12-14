@@ -7,7 +7,7 @@ import { BrowserWindow, app, shell } from "electron"
  * Cửa sổ này KHÔNG khoá máy, không dùng chung phiên với phần học sinh.
  */
 const PARTITION_GV = "persist:cdc-giao-vien"
-const DUONG_MO = "/qltt/buoi-ngoai"
+const DUONG_MO = "/qltt/lop-cua-toi"
 
 let cuaSoGv: BrowserWindow | null = null
 let cuaSoNoi: BrowserWindow | null = null

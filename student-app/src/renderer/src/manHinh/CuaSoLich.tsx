@@ -97,11 +97,7 @@ export function CuaSoLich() {
       <header className="cs-lich-dau">
         <Logo sang cao={24} />
         <div style={{ flex: 1 }} />
-        {dsHoSo.length > 1
-          ? <select className="cs-lich-ho-so" value={hoSoId} onChange={(e) => setHoSoId(e.target.value)} aria-label="Chọn học sinh">
-              {dsHoSo.map((h) => <option key={h.id} value={h.id}>{h.ho_ten}</option>)}
-            </select>
-          : <span style={{ fontSize: 14, fontWeight: 700 }}>{hoSo?.ho_ten}</span>}
+        <span style={{ fontSize: 14, fontWeight: 700 }}>{hoSo?.ho_ten}</span>
       </header>
 
       <div className="cs-lich-than">

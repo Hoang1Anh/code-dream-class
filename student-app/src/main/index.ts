@@ -3,7 +3,8 @@ import { hostname } from "node:os"
 import { join } from "node:path"
 import { BrowserWindow, Notification, type WebContents, app, ipcMain, powerMonitor, session } from "electron"
 import type {
-  BuoiHomNay, CachDangNhap, CaiDatMay, HoSoTomTat, KetQua, KichHoatResponse, LichSuPhuHuynh, LopCuaEm, ManHinhMo, ThongBaoPhien, VaoLopResponse,
+  BuoiHomNay, CachDangNhap, CaiDatMay, HoSoTomTat, KetQua, KichHoatResponse, LichSuPhuHuynh, LopCuaEm, ManHinhMo, MaLopInfo,
+  ThongBaoPhien, ThongTinHocVienNgoai, VaoLopResponse, XinVaoLop,
 } from "@shared/types"
 import { ApiQltt, LoiApi } from "./api"
 import { duocMo, tenMien } from "./boLocWeb"
@@ -260,8 +261,48 @@ app.on("web-contents-created", (_e, wc) => {
 
 const tomTat = (h: HoSoMay): HoSoTomTat => ({
   id: h.hoSo.id, ho_ten: h.hoSo.ho_ten, ma_hoc_sinh: h.hoSo.ma_hoc_sinh, ghi_nho_den: h.hoSo.ghi_nho_den,
-  thu_muc_lam_bai: h.hoSo.thu_muc_lam_bai,
+  thu_muc_lam_bai: h.hoSo.thu_muc_lam_bai, la_hoc_sinh_ngoai: !!h.hoSo.la_hoc_sinh_ngoai,
 })
+
+// ---- Mỗi máy chỉ MỘT học sinh đăng nhập. Đăng nhập em khác = thay em cũ (server cũng thu hồi token em cũ).
+
+/** Báo server thu hồi token qua hàng đợi gửi bù: mất mạng thì tự gửi lại sau */
+function thuHoiToken(token: string) {
+  luuTru.ghiHangDoi([...luuTru.docHangDoi(), { duong: "/dang_xuat", body: {}, token }])
+  void guiBuHangDoi(api)
+}
+
+/** Bỏ dữ liệu của em không còn đăng nhập trên máy: lịch học đã lưu, lời nhắc đã hiện */
+function donDuLieuTheoHoSo(giuId?: string) {
+  const lich = luuTru.docLich()
+  if (Object.keys(lich).some((id) => id !== giuId)) luuTru.ghiLich(giuId && lich[giuId] ? { [giuId]: lich[giuId] } : {})
+  const daNhac = luuTru.docDaNhac()
+  const conLai = Object.fromEntries(Object.entries(daNhac).filter(([k]) => !!giuId && k.startsWith(`${giuId}:`)))
+  if (Object.keys(conLai).length !== Object.keys(daNhac).length) luuTru.ghiDaNhac(conLai)
+}
+
+/** Xoá em đang đăng nhập khỏi máy (đăng xuất / trung tâm gỡ máy / hết hạn), báo giao diện về màn đăng nhập */
+function xoaHoSoTrenMay(lyDo?: string) {
+  luuTru.ghiMay({ ...luuTru.docMay(), hoSo: [] })
+  donDuLieuTheoHoSo(undefined)
+  cuaSoLich?.close()
+  khay.capNhat()
+  cuaSo?.webContents.send("cdc:ho-so-doi", lyDo)
+}
+
+/** Bản cũ cho lưu nhiều học sinh: chỉ giữ em đang học dở (nếu có) hoặc em đăng nhập gần nhất, thu hồi token các em khác */
+function chiGiuMotHoSo() {
+  const may = luuTru.docMayGoc()
+  const ds = may.hoSo ?? []
+  const phienCu = luuTru.docPhien()
+  const giu = ds.find((h) => h.hoSo.id === phienCu?.hoSoId) ?? ds[0]
+  const bo = ds.filter((h) => h !== giu)
+  if (bo.length) {
+    luuTru.ghiMay({ ...may, hoSo: giu ? [giu] : [] })
+    luuTru.ghiHangDoi([...luuTru.docHangDoi(), ...bo.map((h) => ({ duong: "/dang_xuat", body: {}, token: h.token }))])
+  }
+  donDuLieuTheoHoSo(giu?.hoSo.id)
+}
 
 function timHoSo(id: string) {
   const h = luuTru.docMay().hoSo.find((x) => x.hoSo.id === id)
@@ -273,10 +314,9 @@ async function boc<T>(fn: () => Promise<T>, hoSoId?: string): Promise<KetQua<T>>
   try {
     return { ok: true, data: await fn() }
   } catch (e) {
-    if (hoSoId && e instanceof LoiApi && e.status === 401) {
-      // máy hết hạn ghi nhớ / trung tâm đã gỡ máy — xoá hồ sơ để em kích hoạt lại
-      const may = luuTru.docMay()
-      luuTru.ghiMay({ ...may, hoSo: may.hoSo.filter((h) => h.hoSo.id !== hoSoId) })
+    if (hoSoId && e instanceof LoiApi && e.status === 401 && !phien && luuTru.docHoSo()?.hoSo.id === hoSoId) {
+      // máy hết hạn ghi nhớ / trung tâm đã gỡ máy / em đã đăng nhập máy này cho em khác — về màn đăng nhập
+      xoaHoSoTrenMay((e as Error).message)
     }
     return { ok: false, loi: (e as Error).message }
   }
@@ -329,15 +369,31 @@ const thongTinMay = () => {
 }
 
 ipcMain.handle("cdc:kich-hoat", (_e, maHocSinh: string, ma: string, cach: CachDangNhap = "ma_kich_hoat") => boc(async () => {
+  if (phien) throw new Error("Đang trong giờ học")
+  // gửi nốt dữ liệu còn tồn của em cũ trước: đăng nhập em khác thì token em cũ bị thu hồi
+  await guiBuHangDoi(api)
   const kq = await api.goi<KichHoatResponse>("POST", "/kich_hoat", {
     ma_hoc_sinh: maHocSinh.trim(), [cach]: ma.trim(), ...thongTinMay() })
   return luuHoSoMoi(kq)
 }))
 
-ipcMain.handle("cdc:tham-gia-ngoai", (_e, hoTen: string, maBuoi: string) => boc(async () => {
-  const kq = await api.goi<KichHoatResponse>("POST", "/tham_gia_ngoai", { ho_ten: hoTen.trim(), ma_lop: maBuoi.trim(), ...thongTinMay() })
-  return luuHoSoMoi(kq)
+ipcMain.handle("cdc:kiem-tra-ma-lop", (_e, maLop: string) => boc(async () =>
+  api.goi<MaLopInfo>("POST", "/ma_lop", { ma_lop: maLop.trim() })))
+
+ipcMain.handle("cdc:vao-bang-ma-lop", (_e, maLop: string, tt: ThongTinHocVienNgoai) => boc(async () => {
+  if (phien) throw new Error("Đang trong giờ học")
+  await guiBuHangDoi(api)
+  const sach = (v?: string) => v?.trim() || undefined
+  const kq = await api.goi<KichHoatResponse>("POST", "/vao_bang_ma_lop", {
+    ma_lop: maLop.trim(), ho_ten: tt.ho_ten.trim(), ngay_sinh: tt.ngay_sinh, da_hoc: tt.da_hoc,
+    lop: sach(tt.lop), truong: sach(tt.truong), sdt_ph: sach(tt.sdt_ph), ...thongTinMay() })
+  return { hoSo: luuHoSoMoi(kq), xinVao: kq.xin_vao }
 }))
+
+ipcMain.handle("cdc:xin-vao-lop", (_e, hoSoId: string, maLop: string) => boc(async () => {
+  const h = timHoSo(hoSoId)
+  return api.goi<XinVaoLop>("POST", "/xin_vao_lop", { ma_lop: maLop.trim() }, h.token)
+}, hoSoId))
 
 ipcMain.handle("cdc:lop-cua-em", (_e, hoSoId: string) => boc(async () => {
   const h = timHoSo(hoSoId)
@@ -346,13 +402,29 @@ ipcMain.handle("cdc:lop-cua-em", (_e, hoSoId: string) => boc(async () => {
 
 function luuHoSoMoi(kq: KichHoatResponse) {
   const may = luuTru.docMay()
+  const cu = may.hoSo[0]
   const moi: HoSoMay = { hoSo: kq.ho_so, token: kq.token }
-  luuTru.ghiMay({ mayId: kq.may_id, khoaKhanCap: kq.khoa_khan_cap,
-                  hoSo: [moi, ...may.hoSo.filter((x) => x.hoSo.hoc_sinh_id !== kq.ho_so.hoc_sinh_id)] })
+  // chỉ lưu token của lần đăng nhập cuối: em cũ trên máy bị thay (đăng xuất) cùng lịch, lời nhắc của em đó
+  luuTru.ghiMay({ ...may, mayId: kq.may_id, khoaKhanCap: kq.khoa_khan_cap, hoSo: [moi] })
+  if (cu && cu.hoSo.id !== moi.hoSo.id) {
+    thuHoiToken(cu.token) // server thường đã thu hồi (cùng máy); khác máy (mất khoá máy) thì giờ mới thu hồi
+    cuaSoLich?.close()
+  }
+  donDuLieuTheoHoSo(moi.hoSo.id)
   capNhatTuKhoiDong()
+  khay.capNhat()
   void lich.lamMoi(moi.hoSo.id)
   return tomTat(moi)
 }
+
+// Đăng xuất: thu hồi token trên server, xoá token + lịch + lời nhắc trên máy (giữ mã máy để lần sau đăng nhập lại)
+ipcMain.handle("cdc:dang-xuat", (): KetQua => {
+  if (phien) return { ok: false, loi: "Đang trong giờ học, chưa đăng xuất được" }
+  const h = luuTru.docHoSo()
+  if (h) thuHoiToken(h.token)
+  xoaHoSoTrenMay()
+  return { ok: true }
+})
 
 ipcMain.handle("cdc:buoi-hom-nay", (_e, hoSoId: string) => boc(async () => {
   const h = timHoSo(hoSoId)
@@ -436,6 +508,9 @@ function hienNhac(n: LoiNhac) {
 const lich = new LichHocNen({
   api,
   dsHoSo: () => luuTru.docMay().hoSo,
+  hetHieuLuc: (hoSoId, lyDo) => {
+    if (!phien && luuTru.docHoSo()?.hoSo.id === hoSoId) xoaHoSoTrenMay(lyDo)
+  },
   dangHoc: () => !!phien,
   nhacLich: () => luuTru.docCaiDat().nhacLich,
   hienNhac,
@@ -461,6 +536,7 @@ const khay = new KhayHeThong({
 // ---------------------------------------------------------------- khởi động
 
 app.whenReady().then(async () => {
+  chiGiuMotHoSo()
   caiDatSession()
   taoCuaSo()
   taoThanh()

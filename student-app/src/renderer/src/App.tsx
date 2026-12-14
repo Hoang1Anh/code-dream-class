@@ -15,6 +15,7 @@ export function App() {
   const [phien, setPhien] = useState<TrangThaiPhien | null>(null)
   const [manHinh, setManHinh] = useState<ManHinh>({ ten: "vao_lop" })
   const [thongBaoKetThuc, setThongBaoKetThuc] = useState<string>()
+  const [thongBaoXin, setThongBaoXin] = useState<string>()
 
   const taiLai = useCallback(async () => {
     setPhien(await window.cdc.phienHienTai())
@@ -27,6 +28,14 @@ export function App() {
     setDsHoSo(ds)
     setManHinh({ ten: "vao_lop", hoSoId: (ds.find((h) => h.id === m.hoSoId) ?? ds[0])?.id })
   }), [])
+
+  // em khác đăng nhập / đăng xuất / trung tâm gỡ máy: về màn đăng nhập, báo lý do
+  useEffect(() => window.cdc.onHoSoDoi((lyDo) => {
+    setManHinh({ ten: "vao_lop" })
+    setThongBaoKetThuc(undefined)
+    if (lyDo) window.alert(`Máy cần đăng nhập lại: ${lyDo}`)
+    void taiLai()
+  }), [taiLai])
 
   useEffect(() => {
     void taiLai()
@@ -42,7 +51,7 @@ export function App() {
   if (dsHoSo === null) return null
   if (phien) return <TrongBuoi phien={phien} />
   if (dsHoSo.length === 0 || manHinh.ten === "kich_hoat") {
-    return <KichHoat coHoSo={dsHoSo.length > 0} onXong={() => { setManHinh({ ten: "vao_lop" }); void taiLai() }}
+    return <KichHoat hoSoHienTai={dsHoSo[0]} onXong={(tb) => { setThongBaoXin(tb); setManHinh({ ten: "vao_lop" }); void taiLai() }}
       onHuy={() => setManHinh({ ten: "vao_lop" })} />
   }
   if (manHinh.ten === "phu_huynh") {
@@ -50,8 +59,9 @@ export function App() {
   }
   return (
     <VaoLop key={manHinh.ten === "vao_lop" ? manHinh.hoSoId : undefined} dsHoSo={dsHoSo} hoSoMacDinh={manHinh.ten === "vao_lop" ? manHinh.hoSoId : undefined}
-      thongBao={thongBaoKetThuc} onDaVaoLop={taiLai}
+      thongBao={thongBaoKetThuc} thongBaoXin={thongBaoXin} onDaVaoLop={taiLai}
       onThemHoSo={() => setManHinh({ ten: "kich_hoat" })} onPhuHuynh={(hoSo) => setManHinh({ ten: "phu_huynh", hoSo })}
-      onLichHoc={(hoSo) => void window.cdc.moLich(hoSo.id)} />
+      onLichHoc={(hoSo) => void window.cdc.moLich(hoSo.id)}
+      onDaDangXuat={() => { setThongBaoKetThuc(undefined); setManHinh({ ten: "vao_lop" }); void taiLai() }} />
   )
 }

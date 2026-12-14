@@ -22,6 +22,11 @@ export interface TuyChonKhoa {
   onViPham: (v: ViPham) => void
   /** cửa sổ trước không được phép -> đưa CDC lên trước */
   onPhaiVeLop: () => void
+  /**
+   * Vào lớp: app bị chặn đang mở sẵn chỉ bị tắt, chưa tính vi phạm (tắt hết rồi mới bắt đầu giám sát).
+   * Mở lại app giữa giờ (app bị tắt rồi tự mở lại) thì không dùng: lần quét đầu vẫn tính như bình thường.
+   */
+  tatImLangLanDau?: boolean
 }
 
 /** Mỗi hệ điều hành cài đặt phần “tay chân”; chính sách dùng chung ở BoKhoaMay. */

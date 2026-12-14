@@ -34,6 +34,31 @@ const SCRIPT_DOC_MEET = `(() => {
   }
 })()`
 
+/**
+ * Meet cho vào không cần tài khoản ("Continue as guest"), nhưng màn đầu để chung nút "Sign in with Google" — đăng nhập
+ * Google trong app nhúng bị Google chặn, em bấm nhầm là kẹt. App tự bấm "khách" và điền sẵn tên đúng (một lần, em sửa
+ * được); em chỉ còn bấm "Join now" / "Ask to join". Không bao giờ tự bấm tham gia.
+ */
+export const scriptVaoKhach = (ten: string) => `(() => {
+  try {
+    const nut = Array.from(document.querySelectorAll("button, [role=button]"))
+    const nhan = (el) => ((el.getAttribute("aria-label") || "") + " " + (el.textContent || "")).toLowerCase()
+    if (document.querySelector('[jsname="CQylAd"]') || nut.some((b) => /leave call|rời khỏi cuộc gọi|rời cuộc gọi/.test(nhan(b))))
+      return ""
+    const khach = nut.find((b) => /continue as guest|tiếp tục với tư cách khách|tham gia với tư cách khách|join as a guest/.test(nhan(b)))
+    if (khach) { khach.click(); return "khach" }
+    const o = Array.from(document.querySelectorAll('input[type="text"]')).find((i) =>
+      /name|tên/i.test((i.getAttribute("aria-label") || "") + " " + (i.getAttribute("placeholder") || "")))
+    if (o && !o.value && !o.dataset.cdcDaDien) {
+      o.dataset.cdcDaDien = "1"
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(o, ${JSON.stringify(ten)})
+      o.dispatchEvent(new Event("input", { bubbles: true }))
+      return "dien"
+    }
+  } catch (e) {}
+  return ""
+})()`
+
 export interface BaoMeet {
   (loai: "vao_meet" | "cho_meet" | "roi_meet" | "sai_ten_meet", noiDung: string, duLieu?: Record<string, string>): void
 }
@@ -50,14 +75,25 @@ export class GiamSatMeet {
   private tenDaGo = ""
 
   constructor(private readonly layMeet: () => WebContents | undefined, private readonly maMeet: string,
-              private readonly bao: BaoMeet) {}
+              private readonly bao: BaoMeet, private readonly tenTrenMeet?: string) {}
 
   batDau() {
     this.hen = setInterval(() => void this.doc(), CHU_KY_MS)
+    // màn khách của Meet hiện sau vài giây: kiểm tra dày hơn nhịp đọc trạng thái
+    this.henKhach = setInterval(() => void this.vaoKhach(), 1_500)
+  }
+
+  private henKhach?: NodeJS.Timeout
+
+  private async vaoKhach() {
+    const wc = this.layMeet()
+    if (!this.tenTrenMeet || !wc || wc.isDestroyed() || wc.isLoading()) return
+    await wc.executeJavaScript(scriptVaoKhach(this.tenTrenMeet), false).catch(() => undefined)
   }
 
   dung() {
     if (this.hen) clearInterval(this.hen)
+    if (this.henKhach) clearInterval(this.henKhach)
   }
 
   private async doc() {

@@ -20,8 +20,11 @@ export class BoKhoaMay {
   private usbDaThay = new Set<string>()
   private ideBiKhoa = false
   private dsTienTrinh: TienTrinh[] = []
+  /** còn ở lần quét tiến trình đầu tiên có dữ liệu (Windows: agent gửi danh sách sau vài giây) */
+  private dangTatBanDau: boolean
 
   constructor(private readonly tc: TuyChonKhoa) {
+    this.dangTatBanDau = !!tc.tatImLangLanDau
     this.nen = taoNenTang()
     this.chan = tapChan(tc.chinhSach, this.nen.ten)
     this.ide = tapIde(tc.chinhSach.ide)
@@ -78,6 +81,8 @@ export class BoKhoaMay {
 
   private async quetTienTrinh() {
     this.dsTienTrinh = await this.nen.layTienTrinh()
+    const imLang = this.dangTatBanDau && this.dsTienTrinh.length > 0
+    if (imLang) this.dangTatBanDau = false
     const chaCua = new Map(this.dsTienTrinh.map((t) => [t.pid, t.ppid]))
     const tenCua = new Map(this.dsTienTrinh.map((t) => [t.pid, t.ten]))
     const fg = await this.nen.layPidCuaSoTruoc().catch(() => null)
@@ -92,6 +97,7 @@ export class BoKhoaMay {
       // terminal/cmd do IDE mở để chạy bài thì cho phép
       if (!this.chan.has(t.ten) || laConChau(t.pid, pidIde, chaCua)) continue
       await this.nen.dongTienTrinh(t.pid)
+      if (imLang) continue // mở sẵn từ trước khi vào lớp: tắt, không tính vi phạm
       const cha = tenCua.get(t.ppid)
       if (DONG_LENH_NGAM[this.nen.ten].has(t.ten) && t.pid !== fg && !(cha && CHA_DO_HS_MO[this.nen.ten].has(cha))) continue
       const lanTruoc = this.daBao.get(t.ten) ?? 0

@@ -1,6 +1,6 @@
 import { powerMonitor } from "electron"
 import type { GiaHanResponse, LichHoc, LichHocBuoi, LichHocDaLuu } from "@shared/types"
-import type { ApiQltt } from "./api"
+import { type ApiQltt, LoiApi } from "./api"
 import { capNhatTheoServer, hhmm, isoVn, msBayGio, msTuIsoVn } from "./gioChuan"
 import { type HoSoMay, luuTru } from "./luuTru"
 
@@ -29,6 +29,8 @@ export interface LoiNhac {
 export interface MoiTruongLich {
   api: ApiQltt
   dsHoSo: () => HoSoMay[]
+  /** server báo token không còn hiệu lực (trung tâm gỡ máy, hết hạn, em khác đăng nhập máy này) */
+  hetHieuLuc: (hoSoId: string, lyDo: string) => void
   /** đang trong buổi học (đã khoá máy) — không nhắc gì */
   dangHoc: () => boolean
   nhacLich: () => boolean
@@ -46,7 +48,7 @@ const thuNgay = (ngay: string) => {
 }
 
 /**
- * Thời khoá biểu chạy ngầm: lấy lịch của mọi hồ sơ trên máy (đã học, đang học, sắp học), lưu lại để dùng khi
+ * Thời khoá biểu chạy ngầm: lấy lịch của em đang đăng nhập trên máy (đã học, đang học, sắp học), lưu lại để dùng khi
  * mất mạng, cập nhật khi mở máy / máy thức dậy / sang ngày mới / mỗi 3 giờ, và nhắc em trước giờ học.
  */
 export class LichHocNen {
@@ -85,8 +87,9 @@ export class LichHocNen {
           capNhatTheoServer(kq.gio_server, Date.now() - batDau)
           lich[h.hoSo.id] = { ...kq, cap_nhat_luc: Date.now() }
           doi = true
-        } catch {
-          // mất mạng / máy hết hạn ghi nhớ: dùng lịch đã lưu
+        } catch (e) {
+          // mất mạng: dùng lịch đã lưu; token hết hiệu lực: em phải đăng nhập lại
+          if (e instanceof LoiApi && e.status === 401) this.mt.hetHieuLuc(h.hoSo.id, e.message)
         }
       }
       // bỏ lịch của hồ sơ đã gỡ khỏi máy
@@ -169,7 +172,6 @@ export class LichHocNen {
     const daNhac = luuTru.docDaNhac()
     for (const k of Object.keys(daNhac)) if (Date.now() - daNhac[k] > GIU_DA_NHAC_MS) delete daNhac[k]
     const dsHoSo = this.mt.dsHoSo()
-    const nhieuHoSo = dsHoSo.length > 1
     let doi = false
 
     for (const h of dsHoSo) {
@@ -186,7 +188,7 @@ export class LichHocNen {
         }
         daNhac[khoa] = Date.now()
         doi = true
-        const ten = nhieuHoSo ? `${h.hoSo.ho_ten.trim().split(" ").pop()} ơi, ` : "Em ơi, "
+        const ten = `${h.hoSo.ho_ten.trim().split(" ").pop() || "Em"} ơi, `
         this.mt.hienNhac({ ...this.noiDungNhac(loai, b, ten), loai, hoSoId: h.hoSo.id })
       }
     }

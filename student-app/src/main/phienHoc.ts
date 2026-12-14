@@ -7,7 +7,7 @@ import { capNhatTheoServer, hhmm, isoVn, msBayGio, msTuIsoVn } from "./gioChuan"
 import { BoKhoaMay } from "./khoaMay/BoKhoaMay"
 import type { ViPham } from "./khoaMay/chung"
 import { dungMaKhanCap, dungMaThoat } from "./maBaoMat"
-import { type PhienDangHoc, luuTru } from "./luuTru"
+import { type PhienDangHoc, type YeuCauCho, luuTru } from "./luuTru"
 import { capNhatTuKhoiDong } from "./tuKhoiDong"
 
 const SO_LAN_SAI_TOI_DA = 5
@@ -67,6 +67,7 @@ export class PhienHoc {
         pidCuaApp: this.mt.pidCuaApp,
         onViPham: (v) => this.xuLyViPham(v),
         onPhaiVeLop: () => this.mt.veLopHoc(),
+        tatImLangLanDau: !tiepTuc,
       })
       try {
         await this.khoa.batDau()
@@ -79,7 +80,7 @@ export class PhienHoc {
       }
     }
     this.meet = new GiamSatMeet(this.mt.layMeet, this.phien.vaoLop.ma_meet, (loai, noiDung, duLieu) =>
-      this.ghi(loai, noiDung, duLieu))
+      this.ghi(loai, noiDung, duLieu), this.phien.vaoLop.ten_tren_meet)
     this.meet.batDau()
     this.hen = setInterval(() => void this.nhip(), this.mt.nhipGiay * 1000)
     void this.nhip()
@@ -270,18 +271,30 @@ export class PhienHoc {
   }
 }
 
-/** Gửi bù các yêu cầu còn tồn từ lần mất mạng trước. */
-export async function guiBuHangDoi(api: ApiQltt) {
-  const q = luuTru.docHangDoi()
-  if (!q.length) return
-  const conLai = []
-  for (const yc of q) {
-    try {
-      await api.goi("POST", yc.duong, yc.body, yc.token)
-    } catch (e) {
-      // lỗi phía server (vd đã ra lớp rồi) thì bỏ, mất mạng thì giữ lại
-      if (e instanceof LoiApi && e.matMang) conLai.push(yc)
+let dangGuiBu: Promise<void> | undefined
+
+/**
+ * Gửi bù các yêu cầu còn tồn (ra lớp khi mất mạng, đăng xuất…). Chỉ chạy một lượt một lúc; yêu cầu thêm vào trong
+ * lúc đang gửi được giữ lại và gửi ngay sau.
+ */
+export function guiBuHangDoi(api: ApiQltt): Promise<void> {
+  dangGuiBu ??= (async () => {
+    for (;;) {
+      const q = luuTru.docHangDoi()
+      if (!q.length) return
+      const conLai: YeuCauCho[] = []
+      for (const yc of q) {
+        try {
+          await api.goi("POST", yc.duong, yc.body, yc.token)
+        } catch (e) {
+          // lỗi phía server (vd đã ra lớp rồi, token đã thu hồi) thì bỏ, mất mạng thì giữ lại
+          if (e instanceof LoiApi && e.matMang) conLai.push(yc)
+        }
+      }
+      const moi = luuTru.docHangDoi().slice(q.length)
+      luuTru.ghiHangDoi([...conLai, ...moi])
+      if (conLai.length || !moi.length) return
     }
-  }
-  luuTru.ghiHangDoi(conLai)
+  })().finally(() => { dangGuiBu = undefined })
+  return dangGuiBu
 }

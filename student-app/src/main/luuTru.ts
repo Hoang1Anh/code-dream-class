@@ -11,6 +11,7 @@ export interface HoSoMay {
 export interface DuLieuMay {
   mayId?: string
   khoaKhanCap?: string
+  /** Mỗi máy chỉ một học sinh đăng nhập: mảng 0 hoặc 1 phần tử (giữ dạng mảng để đọc được file bản cũ) */
   hoSo: HoSoMay[]
 }
 
@@ -57,7 +58,14 @@ function ghi(ten: string, giaTri: unknown) {
 }
 
 export const luuTru = {
-  docMay: () => doc<DuLieuMay>("may.dat", { hoSo: [] }),
+  /** File gốc (bản cũ có thể còn nhiều hồ sơ) — chỉ dùng lúc khởi động để dọn về một hồ sơ */
+  docMayGoc: () => doc<DuLieuMay>("may.dat", { hoSo: [] }),
+  /** Máy chỉ giữ hồ sơ (token) của lần đăng nhập cuối cùng */
+  docMay: (): DuLieuMay => {
+    const d = doc<DuLieuMay>("may.dat", { hoSo: [] })
+    return { ...d, hoSo: (d.hoSo ?? []).slice(0, 1) }
+  },
+  docHoSo: (): HoSoMay | undefined => luuTru.docMay().hoSo[0],
   ghiMay: (d: DuLieuMay) => ghi("may.dat", d),
   docPhien: () => doc<PhienDangHoc | null>("phien.dat", null),
   ghiPhien: (p: PhienDangHoc) => ghi("phien.dat", p),

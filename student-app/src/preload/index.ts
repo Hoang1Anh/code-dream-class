@@ -11,8 +11,11 @@ const nghe = <T>(kenh: string, cb: (v: T) => void) => {
 const cdc: CdcApi = {
   dsHoSo: () => ipcRenderer.invoke("cdc:ds-ho-so"),
   kichHoat: (maHocSinh, ma, cach) => ipcRenderer.invoke("cdc:kich-hoat", maHocSinh, ma, cach ?? "ma_kich_hoat"),
-  thamGiaNgoai: (hoTen, maBuoi) => ipcRenderer.invoke("cdc:tham-gia-ngoai", hoTen, maBuoi),
+  kiemTraMaLop: (maLop) => ipcRenderer.invoke("cdc:kiem-tra-ma-lop", maLop),
+  vaoBangMaLop: (maLop, thongTin) => ipcRenderer.invoke("cdc:vao-bang-ma-lop", maLop, thongTin),
+  xinVaoLop: (hoSoId, maLop) => ipcRenderer.invoke("cdc:xin-vao-lop", hoSoId, maLop),
   moGiaoVien: () => ipcRenderer.invoke("cdc:mo-giao-vien"),
+  dangXuat: () => ipcRenderer.invoke("cdc:dang-xuat"),
   lopCuaEm: (hoSoId) => ipcRenderer.invoke("cdc:lop-cua-em", hoSoId),
   buoiHomNay: (hoSoId) => ipcRenderer.invoke("cdc:buoi-hom-nay", hoSoId),
   dsThuMucGoiY: (hoSoId) => ipcRenderer.invoke("cdc:ds-thu-muc", hoSoId),
@@ -32,6 +35,7 @@ const cdc: CdcApi = {
   onThongBao: (cb) => nghe<ThongBaoPhien>("cdc:thong-bao", cb),
   onMoManHinh: (cb) => nghe<ManHinhMo>("cdc:mo-man-hinh", cb),
   onLichDoi: (cb) => nghe<void>("cdc:lich-doi", () => cb()),
+  onHoSoDoi: (cb) => nghe<string | undefined>("cdc:ho-so-doi", cb),
 }
 
 contextBridge.exposeInMainWorld("cdc", cdc)
