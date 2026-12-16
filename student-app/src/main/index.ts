@@ -188,10 +188,17 @@ function chinhSachWeb(): string[] {
   return [...goc, tenMien(cauHinh.cdojUrl), "codedream.edu.vn", "*.codedream.edu.vn"]
 }
 
+/**
+ * UA giống hệt Chrome: Meet chặn khách ẩn danh ("You can't join this video call") khi UA có token lạ,
+ * như "Electron/…" hay tên app ("CodeDreamClass/0.1.1" ở bản cài, "code-dream-class/…" khi chạy dev).
+ */
+function uaChromeChuan(ua: string): string {
+  return ua.replace(/\(KHTML, like Gecko\).*?(?=Chrome\/)/, "(KHTML, like Gecko) ").replace(/\sElectron\/\S+/gi, "")
+}
+
 function caiDatSession() {
   const ses = session.fromPartition(PARTITION)
-  // Meet từ chối user-agent có chữ Electron
-  ses.setUserAgent(ses.getUserAgent().replace(/\s(Electron|code-dream-class)\/\S+/gi, ""))
+  ses.setUserAgent(uaChromeChuan(ses.getUserAgent()))
   ses.setPermissionRequestHandler((_wc, quyen, cb, chiTiet) =>
     cb(["media", "fullscreen", "clipboard-sanitized-write", "notifications"].includes(quyen)
        && duocMo(chiTiet.requestingUrl, chinhSachWeb())))

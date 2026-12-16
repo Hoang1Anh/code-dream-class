@@ -36,28 +36,51 @@ const SCRIPT_DOC_MEET = `(() => {
 
 /**
  * Meet cho vào không cần tài khoản ("Continue as guest"), nhưng màn đầu để chung nút "Sign in with Google" — đăng nhập
- * Google trong app nhúng bị Google chặn, em bấm nhầm là kẹt. App tự bấm "khách" và điền sẵn tên đúng (một lần, em sửa
- * được); em chỉ còn bấm "Join now" / "Ask to join". Không bao giờ tự bấm tham gia.
+ * Google trong app nhúng bị Google chặn, em bấm nhầm là kẹt. App tự đi hết: chọn "khách" -> điền đúng tên chuẩn
+ * -> tắt mic -> bấm "Join now" / "Ask to join". Meet bỏ qua button.click() và gán value bằng JS, nên script này chỉ ĐỌC
+ * màn hình rồi trả toạ độ; main process bấm/gõ bằng sendInputEvent / insertText (sự kiện thật).
  */
-export const scriptVaoKhach = (ten: string) => `(() => {
+export const scriptBuocVaoMeet = (ten: string) => `(() => {
   try {
-    const nut = Array.from(document.querySelectorAll("button, [role=button]"))
+    const hien = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !el.disabled
+      && el.getAttribute("aria-disabled") !== "true" }
+    const tam = (el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) } }
     const nhan = (el) => ((el.getAttribute("aria-label") || "") + " " + (el.textContent || "")).toLowerCase()
-    if (document.querySelector('[jsname="CQylAd"]') || nut.some((b) => /leave call|rời khỏi cuộc gọi|rời cuộc gọi/.test(nhan(b))))
-      return ""
-    const khach = nut.find((b) => /continue as guest|tiếp tục với tư cách khách|tham gia với tư cách khách|join as a guest/.test(nhan(b)))
-    if (khach) { khach.click(); return "khach" }
-    const o = Array.from(document.querySelectorAll('input[type="text"]')).find((i) =>
+    const nut = Array.from(document.querySelectorAll("button, [role=button]")).filter(hien)
+    const tim = (re) => nut.find((b) => re.test(nhan(b)))
+    if (document.querySelector('[jsname="CQylAd"]') || tim(/leave call|rời khỏi cuộc gọi|rời cuộc gọi/)) return { buoc: "trong" }
+    // hộp quảng cáo (hiệu ứng nền…) che nút -> đóng trước
+    const deSau = tim(/^\\s*(not now|để sau|lúc khác)\\s*$/)
+    if (deSau) return { buoc: "dong_hop", ...tam(deSau) }
+    const khach = tim(/continue as guest|tiếp tục với tư cách khách|tham gia với tư cách khách|join as a guest/)
+    if (khach) return { buoc: "khach", ...tam(khach) }
+    const o = Array.from(document.querySelectorAll('input[type="text"]')).filter(hien).find((i) =>
       /name|tên/i.test((i.getAttribute("aria-label") || "") + " " + (i.getAttribute("placeholder") || "")))
-    if (o && !o.value && !o.dataset.cdcDaDien) {
-      o.dataset.cdcDaDien = "1"
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(o, ${JSON.stringify(ten)})
-      o.dispatchEvent(new Event("input", { bubbles: true }))
-      return "dien"
+    if (o && o.value.trim() !== ${JSON.stringify(ten)}) {
+      o.focus(); o.select()
+      return { buoc: "ten", ...tam(o) }
+    }
+    const vao = tim(/join now|ask to join|tham gia ngay|yêu cầu tham gia/)
+    if (vao) {
+      // vào phòng với mic tắt (cả lớp vào cùng lúc sẽ rất ồn), camera giữ nguyên; em tự bật mic khi cần
+      const mic = tim(/turn off microphone|tắt micrô|tắt micro/)
+      if (mic) return { buoc: "tat_mic", ...tam(mic) }
+      return { buoc: "vao", ...tam(vao) }
     }
   } catch (e) {}
-  return ""
+  return { buoc: "" }
 })()`
+
+type BuocVaoMeet = { buoc: "" | "trong" | "dong_hop" | "khach" | "ten" | "tat_mic" | "vao"; x?: number; y?: number }
+
+function bamThat(wc: WebContents, x: number, y: number) {
+  wc.sendInputEvent({ type: "mouseMove", x, y })
+  wc.sendInputEvent({ type: "mouseDown", x, y, button: "left", clickCount: 1 })
+  wc.sendInputEvent({ type: "mouseUp", x, y, button: "left", clickCount: 1 })
+}
+
+/** Sau mỗi thao tác chờ Meet chuyển màn (bấm "khách" mất ~10 giây mới hiện ô tên) rồi mới thao tác tiếp */
+const CHO_SAU: Record<string, number> = { dong_hop: 1_500, khach: 15_000, ten: 1_500, tat_mic: 1_500, vao: 20_000 }
 
 export interface BaoMeet {
   (loai: "vao_meet" | "cho_meet" | "roi_meet" | "sai_ten_meet", noiDung: string, duLieu?: Record<string, string>): void
@@ -84,11 +107,29 @@ export class GiamSatMeet {
   }
 
   private henKhach?: NodeJS.Timeout
+  private nghiDen = 0
+  private dangLam = false
 
+  /** Tự đưa em vào Meet: chọn khách -> điền tên chuẩn -> tắt mic -> bấm tham gia (mỗi lần gọi làm tối đa một bước) */
   private async vaoKhach() {
     const wc = this.layMeet()
-    if (!this.tenTrenMeet || !wc || wc.isDestroyed() || wc.isLoading()) return
-    await wc.executeJavaScript(scriptVaoKhach(this.tenTrenMeet), false).catch(() => undefined)
+    if (!this.tenTrenMeet || !wc || wc.isDestroyed() || wc.isLoading() || this.dangLam || Date.now() < this.nghiDen) return
+    this.dangLam = true
+    try {
+      const b = (await wc.executeJavaScript(scriptBuocVaoMeet(this.tenTrenMeet), false)) as BuocVaoMeet
+      if (!b?.buoc || b.buoc === "trong" || b.x === undefined || b.y === undefined) return
+      bamThat(wc, b.x, b.y)
+      if (b.buoc === "ten") {
+        // ô đã được focus + chọn hết chữ: gõ đè bằng tên chuẩn (em gõ sai/sửa tên thì app sửa lại)
+        await wc.executeJavaScript(`(() => { const o = document.activeElement; if (o && o.select) o.select() })()`, false)
+        wc.insertText(this.tenTrenMeet)
+      }
+      this.nghiDen = Date.now() + CHO_SAU[b.buoc]
+    } catch {
+      // Meet đang tải lại / webview vừa đóng: lần sau thử tiếp
+    } finally {
+      this.dangLam = false
+    }
   }
 
   dung() {

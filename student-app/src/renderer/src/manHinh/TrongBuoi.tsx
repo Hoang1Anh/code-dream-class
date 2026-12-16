@@ -111,7 +111,7 @@ export function TrongBuoi({ phien }: { phien: TrangThaiPhien }) {
           </div>
           {tab === "meet" && (
             <div className="ten-meet">
-              Không cần tài khoản Google: app tự chọn “khách” và điền tên, em bấm “Join now” / “Ask to join”. Tên phải đúng: <b>{v.ten_tren_meet}</b>
+              Không cần tài khoản Google: app tự vào Meet với tên <b>{v.ten_tren_meet}</b> (mic tắt sẵn). Em vào phòng Meet mới được điểm danh — nếu kẹt, bấm ↺ để thử lại.
               <button type="button" className="nut nut-chinh" style={{ height: 34, padding: "0 16px", fontSize: 14 }} onClick={() => void copyTen()}>
                 {daCopy ? "Đã sao chép" : "Sao chép tên"}</button>
             </div>
