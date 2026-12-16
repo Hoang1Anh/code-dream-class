@@ -85,3 +85,106 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .cs-lich-chan label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 .cs-lich-chan input { width: 16px; height: 16px; accent-color: var(--tim); }
 .cs-cap-nhat { margin-left: auto; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--vien); background: #fff; color: var(--tim-dam); font-size: 13px; font-weight: 700; }
+
+/* --- Chế độ giáo viên --- */
+.gv { height: 100%; display: flex; flex-direction: column; }
+.gv-dau { height: 56px; flex: none; display: flex; align-items: center; gap: 16px; padding: 0 20px; background: var(--tim-than); color: #fff; }
+.gv-nav { display: flex; gap: 4px; margin-left: 8px; }
+.gv-nav button { height: 36px; padding: 0 16px; border-radius: 999px; border: 0; background: transparent; color: #DCCDF2; font-size: 15px; font-weight: 600; }
+.gv-nav button.chon { background: rgba(255,255,255,.14); color: #fff; }
+.gv-nav button:hover { color: #fff; }
+.gv-than { flex: 1; overflow: auto; padding: 24px 28px; display: flex; flex-direction: column; gap: 20px; }
+.gv-tieu-de { font-size: 28px; font-weight: 800; line-height: 1.2; }
+.gv-phu { font-size: 14px; color: var(--chu-3); }
+.gv-nut { height: 38px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--vien); background: #fff; color: var(--chu-2); font-size: 14px;
+  font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+.gv-nut:hover:not(:disabled) { border-color: #C9A7F5; color: var(--tim-dam); }
+.gv-nut.chinh { background: var(--tim); border-color: var(--tim); color: #fff; font-weight: 700; }
+.gv-nut.chinh:hover:not(:disabled) { background: var(--tim-dam); color: #fff; }
+.gv-nut.do { background: var(--do); border-color: var(--do); color: #fff; font-weight: 700; }
+.gv-nut.vien-do { color: var(--do); border-color: #F2B8C9; }
+.gv-nut.nho { height: 30px; padding: 0 12px; font-size: 13px; }
+.gv-nut.toi { background: transparent; color: #fff; border-color: rgba(255,255,255,.35); }
+.gv-nut.toi:hover:not(:disabled) { color: #fff; border-color: #fff; }
+.gv-hang { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.gv-luoi-lop { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
+.gv-the { background: #fff; border: 1px solid var(--vien); border-radius: 18px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+.gv-the.dang { border-color: var(--ngoc); box-shadow: 0 0 0 3px #D3F6EE; }
+.gv-ten-lop { font-size: 20px; font-weight: 800; line-height: 1.25; }
+.gv-ma-lop { display: flex; align-items: center; gap: 10px; background: var(--nen-tim); border-radius: 12px; padding: 6px 8px 6px 14px; }
+.gv-ma-lop b { font-family: "JetBrains Mono", Consolas, Menlo, monospace; font-size: 22px; letter-spacing: 2px; color: var(--tim-dam); flex: 1; }
+.gv-seg { display: inline-flex; background: var(--nen-tim); border-radius: 999px; padding: 3px; }
+.gv-seg button { height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; font-size: 13px; font-weight: 600; color: var(--chu-2); }
+.gv-seg button.chon { background: #fff; color: var(--tim-dam); box-shadow: 0 1px 3px rgba(36,8,68,.15); }
+.gv-dem { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--do); color: #fff; font-size: 12px; font-weight: 700;
+  display: inline-grid; place-items: center; }
+.gv-canh-bao { font-size: 13px; color: var(--cam); background: #FFF6E5; border-radius: 10px; padding: 8px 12px; }
+.gv-bang-boc { background: #fff; border: 1px solid var(--vien); border-radius: 16px; overflow: auto; }
+.gv-bang { width: 100%; border-collapse: collapse; font-size: 14px; }
+.gv-bang th { text-align: left; background: var(--nen-tim); color: var(--tim-dam); font-size: 12px; font-weight: 700; letter-spacing: .5px; padding: 10px 14px;
+  white-space: nowrap; position: sticky; top: 0; }
+.gv-bang td { padding: 10px 14px; border-top: 1px solid var(--nen-tim); vertical-align: middle; }
+.gv-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--vien); }
+.gv-tabs button { height: 42px; padding: 0 16px; border: 0; background: transparent; font-size: 15px; font-weight: 600; color: var(--chu-3);
+  border-bottom: 3px solid transparent; display: inline-flex; gap: 8px; align-items: center; }
+.gv-tabs button.chon { color: var(--tim-dam); border-bottom-color: var(--tim); }
+.gv-trong { background: #fff; border: 1px dashed var(--vien); border-radius: 16px; padding: 32px; text-align: center; color: var(--chu-3); }
+.gv-o-nhap { height: 40px; border: 1px solid var(--vien); border-radius: 10px; padding: 0 12px; font-size: 15px; width: 100%; background: #fff; color: var(--chu); }
+textarea.gv-o-nhap { height: auto; padding: 10px 12px; resize: vertical; font-family: inherit; }
+select.gv-o-nhap { height: 32px; width: auto; padding: 0 8px; font-size: 13px; }
+.gv-o-nhap:focus { outline: none; border-color: var(--tim); }
+
+/* giám sát buổi */
+.gv-gs { flex: 1; display: flex; min-height: 0; }
+.gv-gs-chinh { flex: 1; overflow: auto; padding: 20px 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.gv-gs-ben { width: 360px; flex: none; background: #fff; border-left: 1px solid var(--vien); overflow: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+.gv-gs-dau { flex: none; background: #fff; border-bottom: 1px solid var(--vien); padding: 14px 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.gv-so-lieu { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.gv-so { background: #fff; border: 1px solid var(--vien); border-radius: 14px; padding: 12px 16px; font-size: 13px; font-weight: 600; color: var(--chu-2); }
+.gv-so b { font-size: 30px; font-weight: 800; display: block; line-height: 1.1; }
+.gv-chip { height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--vien); background: #fff; font-size: 13px; font-weight: 600; color: var(--chu-2); }
+.gv-chip.chon { background: var(--tim-dam); border-color: var(--tim-dam); color: #fff; }
+.gv-luoi-hs { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.gv-hs { text-align: left; background: #fff; border: 1px solid var(--vien); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column;
+  gap: 6px; color: var(--chu); font-size: 13px; }
+.gv-hs.chon { border-color: var(--tim); box-shadow: 0 0 0 3px #E9DBFB; }
+.gv-hs.vp { border-color: var(--do); background: #FFF5F8; }
+.gv-ma-meet { font-family: "JetBrains Mono", Consolas, Menlo, monospace; font-weight: 700; color: var(--tim-dam); background: var(--nen-tim); border-radius: 6px; padding: 1px 6px; }
+.gv-dtg { display: grid; grid-template-columns: 42px 10px 1fr; gap: 8px; align-items: start; font-size: 13px; padding: 4px 0; color: var(--chu-2); line-height: 1.4; }
+.gv-cham { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; }
+.gv-mo-khoa { border: 1px solid #F2B8C9; background: #FFF5F8; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+
+/* hộp thoại + thông báo nhỏ */
+.gv-phu-mo { position: fixed; inset: 0; background: rgba(36, 8, 68, .55); display: flex; align-items: center; justify-content: center; z-index: 50; }
+.gv-hop { width: min(620px, calc(100vw - 48px)); max-height: calc(100vh - 64px); background: #fff; border-radius: 20px; display: flex; flex-direction: column; overflow: hidden;
+  box-shadow: 0 20px 60px rgba(36,8,68,.35); }
+.gv-hop-dau { padding: 18px 22px 6px; font-size: 20px; font-weight: 800; display: flex; align-items: center; gap: 12px; }
+.gv-hop-than { padding: 8px 22px 16px; overflow: auto; display: flex; flex-direction: column; gap: 12px; font-size: 15px; color: var(--chu-2); }
+.gv-hop-chan { padding: 14px 22px; border-top: 1px solid var(--nen-tim); display: flex; justify-content: flex-end; gap: 10px; }
+.gv-dong { margin-left: auto; width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--nen-tim); color: var(--tim-dam); font-size: 18px; line-height: 1; }
+.gv-toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 100; display: flex; flex-direction: column; gap: 8px;
+  align-items: center; pointer-events: none; }
+.gv-toast div { background: var(--chu); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 14px; font-weight: 600; box-shadow: 0 6px 20px rgba(36,8,68,.25); }
+.gv-toast div.loi { background: var(--do); }
+.gv-ma-to { font-family: "JetBrains Mono", Consolas, Menlo, monospace; font-size: 34px; font-weight: 800; letter-spacing: 4px; text-align: center;
+  background: var(--nen-tim); color: var(--tim-dam); border-radius: 14px; padding: 16px; }
+
+/* cửa sổ nổi giám sát (luôn nằm trên Meet) */
+.gv-noi { height: 100vh; background: var(--tim-than); color: #fff; display: flex; flex-direction: column; -webkit-app-region: drag; border: 2px solid transparent;
+  overflow: hidden; }
+.gv-noi.nhay { animation: gv-nhay 1s ease-in-out 4; }
+@keyframes gv-nhay { 50% { border-color: #FF4D7E; background: #4A0C2E; } }
+.gv-noi button { -webkit-app-region: no-drag; }
+.gv-noi-vach { height: 4px; flex: none; background: linear-gradient(90deg, #7F26C4, #0665BF, #25D9BC); }
+.gv-noi-o { border-radius: 10px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 11px; font-weight: 600; }
+.gv-noi-o b { font-size: 20px; line-height: 1.1; }
+
+/* công tắc Học sinh / Giáo viên ở màn đăng nhập */
+.chon-vai-tro { display: inline-flex; align-self: flex-start; background: #fff; border: 1px solid var(--vien); border-radius: 999px; padding: 4px; }
+.chon-vai-tro button { height: 40px; padding: 0 22px; border: 0; border-radius: 999px; background: transparent; color: var(--chu-2); font-size: 16px; font-weight: 700; }
+.chon-vai-tro button.chon { background: var(--tim-than); color: #fff; }
+.lien-ket-gv { border: 0; background: none; color: #C9A7F5; font-size: 14px; font-weight: 600; padding: 4px 0; text-align: left; }
+.lien-ket-gv:hover { color: #fff; text-decoration: underline; }
+.gv-het-gio { flex: none; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 24px; background: #FFF0C7; color: #7A4100;
+  font-size: 15px; font-weight: 600; border-bottom: 1px solid #F5D98A; animation: gv-het-gio 1.2s ease-in-out 3; }
+@keyframes gv-het-gio { 50% { background: #FFD27A; } }

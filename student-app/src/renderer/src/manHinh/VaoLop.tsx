@@ -14,9 +14,10 @@ interface Props {
   onPhuHuynh: (hoSo: HoSoTomTat) => void
   onLichHoc: (hoSo: HoSoTomTat) => void
   onDaDangXuat: () => void
+  onGiaoVien: () => void
 }
 
-export function VaoLop({ dsHoSo, hoSoMacDinh, thongBao, thongBaoXin, onDaVaoLop, onThemHoSo, onPhuHuynh, onLichHoc, onDaDangXuat }: Props) {
+export function VaoLop({ dsHoSo, hoSoMacDinh, thongBao, thongBaoXin, onDaVaoLop, onThemHoSo, onPhuHuynh, onLichHoc, onDaDangXuat, onGiaoVien }: Props) {
   const me = dsHoSo.find((h) => h.id === hoSoMacDinh) ?? dsHoSo[0]
   const [dsLop, setDsLop] = useState<LopCuaEm[]>()
   const [chonLop, setChonLop] = useState<string>()
@@ -106,6 +107,7 @@ export function VaoLop({ dsHoSo, hoSoMacDinh, thongBao, thongBaoXin, onDaVaoLop,
           </div>
           <button type="button" onClick={() => void dangXuat()} style={{ height: 44, borderRadius: 999, border: "1px solid rgba(255,255,255,.5)",
             background: "transparent", color: "#fff", fontSize: 15, fontWeight: 600 }}>Đăng xuất</button>
+          <button type="button" className="lien-ket-gv" onClick={onGiaoVien}>Thầy cô dạy lớp? Đăng nhập giáo viên →</button>
         </div>
       </div>
 
@@ -175,14 +177,15 @@ export function VaoLop({ dsHoSo, hoSoMacDinh, thongBao, thongBaoXin, onDaVaoLop,
         )}
         {loi && <div className="loi">{loi}</div>}
 
-        <div style={{ display: "flex", gap: 16, marginTop: "auto", alignItems: "center" }}>
-          <button type="button" className="nut nut-chinh nut-lon" disabled={!buoi || !buoi.co_the_vao || dangVao || !thuMuc}
-            onClick={() => void vao()}>{dangVao ? "Đang vào…" : lop ? `Vào lớp ${lop.ten_lop.split(" ")[0]}` : "Vào lớp"}</button>
-          <button type="button" className="nut" style={{ height: 64 }} onClick={onThemHoSo}>Không phải em</button>
+        <div style={{ display: "flex", gap: 16, marginTop: "auto", alignItems: "center", flexWrap: "wrap" }}>
+          {/* tên lớp đã hiện ở thẻ lớp đang chọn: nút chỉ ghi "Vào lớp" (trước cắt chữ đầu tên lớp, vd "Vào lớp E2E") */}
+          <button type="button" className="nut nut-chinh nut-lon" style={{ whiteSpace: "nowrap" }}
+            disabled={!buoi || !buoi.co_the_vao || dangVao || !thuMuc} onClick={() => void vao()}>{dangVao ? "Đang vào…" : "Vào lớp"}</button>
+          <button type="button" className="nut" style={{ height: 64, whiteSpace: "nowrap" }} onClick={onThemHoSo}>Không phải em</button>
           <div style={{ flex: 1 }} />
-          <button type="button" className="nut" style={{ height: 44, fontSize: 15 }} onClick={() => onLichHoc(me)}>Lịch học</button>
+          <button type="button" className="nut" style={{ height: 44, fontSize: 15, whiteSpace: "nowrap" }} onClick={() => onLichHoc(me)}>Lịch học</button>
           {!me.la_hoc_sinh_ngoai && (
-            <div style={{ fontSize: 14, color: "#6B5F7E" }}>Phụ huynh ·{" "}
+            <div style={{ fontSize: 14, color: "#6B5F7E", whiteSpace: "nowrap" }}>Phụ huynh ·{" "}
               <button type="button" onClick={() => onPhuHuynh(me)} style={{ border: 0, background: "none", color: "#7F26C4", fontWeight: 700, padding: 0 }}>
                 Xem lịch sử học</button></div>
           )}

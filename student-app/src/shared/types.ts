@@ -146,6 +146,10 @@ export interface NhipResponse {
   lenh: LenhRead[]
   mo_khoa: boolean
   gio_server: string
+  /** giờ kết thúc hiện tại của buổi (GV gia hạn thì đổi); server cũ không gửi */
+  ket_thuc?: string | null
+  tu_mo_luc?: string | null
+  offline_mo_khoa_luc?: string | null
 }
 
 export interface LichHocBuoi {
@@ -235,8 +239,6 @@ export interface CdcApi {
   vaoBangMaLop(maLop: string, thongTin: ThongTinHocVienNgoai): Promise<KetQua<{ hoSo: HoSoTomTat; xinVao?: XinVaoLop | null }>>
   /** Em đã đăng nhập xin vào thêm lớp bằng mã lớp */
   xinVaoLop(hoSoId: string, maLop: string): Promise<KetQua<XinVaoLop>>
-  /** Giáo viên ngoài: mở cửa sổ giáo viên (web QLTT) để tạo buổi và giám sát */
-  moGiaoVien(): Promise<KetQua>
   /** Đăng xuất em đang đăng nhập (token bị thu hồi trên server) */
   dangXuat(): Promise<KetQua>
   /** Hồ sơ trên máy vừa đổi (đăng nhập em khác, đăng xuất, trung tâm gỡ máy) — lyDo để báo em */
@@ -266,6 +268,8 @@ export interface CdcApi {
   vaoLopTuLich(hoSoId: string): Promise<void>
   /** Lịch học trên máy vừa được cập nhật */
   onLichDoi(cb: () => void): () => void
+  /** Chế độ giáo viên (giao diện ngay trong app, gọi API QLTT bằng tài khoản giáo viên) */
+  gv: GvApi
 }
 
 export type ManHinhMo = { ten: "vao_lop" | "lich_hoc"; hoSoId?: string }
@@ -275,4 +279,166 @@ export interface CaiDatMay {
   chayNen: boolean
   /** Hiện thông báo nhắc lịch học */
   nhacLich: boolean
+}
+
+// ---------------------------------------------------------------- chế độ giáo viên
+// Kiểu khớp module-khamdoan/backend: /api/cdc/lop_cua_toi/* (CdcLopCuaToi.py) và /api/cdc/buoi/* (CdcGiamSat.py)
+
+export interface PhienGv {
+  tenDangNhap: string
+  quyen: string[]
+}
+
+export const QUYEN_GV = { XEM: "cdc_giam_sat_xem", DIEU_KHIEN: "cdc_giam_sat_dieu_khien" } as const
+
+export type PhuongThuc = "GET" | "POST" | "PUT"
+
+export interface GvApi {
+  phien(): Promise<PhienGv | null>
+  /** ghiNho = false: chỉ giữ đăng nhập tới khi tắt app (dùng trên máy học sinh) */
+  dangNhap(tenDangNhap: string, matKhau: string, ghiNho: boolean): Promise<KetQua<PhienGv>>
+  dangXuat(): Promise<void>
+  /** Gọi API QLTT bằng tài khoản GV — chỉ nhóm /api/cdc/lop_cua_toi và /api/cdc/buoi. data = {message, data} của server */
+  goi<T>(method: PhuongThuc, duong: string, body?: unknown): Promise<KetQua<{ message: string; data: T }>>
+  /** Tải Excel danh sách học viên, hỏi chỗ lưu. data = đường dẫn đã lưu (huỷ thì undefined) */
+  luuExcel(lopId: string, tenLop: string): Promise<KetQua<string | undefined>>
+  copy(text: string): Promise<void>
+  moLink(url: string): Promise<void>
+  /** Cửa sổ nhỏ luôn nằm trên Meet để theo dõi buổi */
+  moCuaSoNoi(buoiHocId: string): Promise<void>
+  dongCuaSoNoi(): Promise<void>
+  /** Từ cửa sổ nổi: mở lại cửa sổ chính ở màn giám sát buổi */
+  veCuaSoChinh(buoiHocId: string): Promise<void>
+  /** Phiên GV hết hạn (lyDo) / tự đăng xuất khi đóng cửa sổ mà không ghi nhớ (không lyDo) */
+  onHetPhien(cb: (lyDo?: string) => void): () => void
+  /** Cửa sổ nổi: GV sang app khác (thu nhỏ) hay quay lại app (mở to) */
+  onThuNho(cb: (thuNho: boolean) => void): () => void
+  /** Cửa sổ chính: mở màn giám sát buổi này (bấm "Mở lưới" ở cửa sổ nổi) */
+  onMoBuoi(cb: (buoiHocId: string) => void): () => void
+}
+
+export type GvTrangThaiHs = "hoc" | "vp" | "mat" | "chua" | "ide" | "xong"
+export type GvTrangThaiBuoi = "sap" | "dang" | "xong"
+export type GvLoaiLenh = "nhac_nho" | "mo_khoa" | "mo_lai_ide"
+
+export interface GvLop {
+  lop_id: string
+  ten_lop?: string | null
+  ma_lop?: string | null
+  ma_vao_lop?: string | null
+  che_do_vao_lop: "duyet" | "tu_do"
+  link_meet?: string | null
+  link_oj?: string | null
+  so_hoc_vien: number
+  so_cho_duyet: number
+  buoi_hom_nay?: { buoi_hoc_id: string; bat_dau: string; ket_thuc: string; trang_thai: GvTrangThaiBuoi } | null
+  buoi_ke_tiep?: string | null
+}
+
+export interface GvHocVienCo {
+  hoc_sinh_id: string
+  ma_hoc_sinh?: string | null
+  ho_ten?: string | null
+  ngay_sinh?: string | null
+  lop?: string | null
+  truong?: string | null
+  sdt_ph?: string | null
+  la_hoc_sinh_ngoai: boolean
+}
+
+export interface GvHocVienLop extends GvHocVienCo {
+  so_co_mat: number
+  so_vang: number
+  so_vi_pham: number
+}
+
+export interface GvYeuCau extends GvHocVienCo {
+  yeu_cau_id: string
+  xin_luc?: string | null
+}
+
+export interface GvLichSu extends GvHocVienCo {
+  tong: { so_buoi: number; co_mat: number; vang: number; vi_pham: number }
+  buoi: {
+    buoi_hoc_id: string
+    ngay: string
+    ten_lop: string
+    ten_buoi_hoc?: string | null
+    bat_dau: string
+    ket_thuc: string
+    vao_luc?: string | null
+    ra_luc?: string | null
+    meet_phut: number
+    diem_danh?: number | null
+    diem_danh_ten: string
+    so_vi_pham: number
+    vi_pham: string[]
+  }[]
+}
+
+export interface GvHocSinhBuoi {
+  id: string
+  hoc_sinh_id: string
+  ma_hoc_sinh?: string | null
+  ho_ten: string
+  ma_meet: string
+  trang_thai: GvTrangThaiHs
+  trang_thai_ten: string
+  khong_khoa: boolean
+  so_vi_pham: number
+  vao_luc?: string | null
+  ra_luc?: string | null
+  co_trong_meet?: boolean | null
+  meet_trang_thai?: "cho" | "trong" | "ngoai" | null
+  meet_vao_luc?: string | null
+  meet_phut: number
+  canh_bao_do?: string | null
+  dong_cuoi: string
+}
+
+export interface GvBuoi {
+  buoi_hoc_id: string
+  ten_buoi_hoc: string
+  lop_id: string
+  ten_lop: string
+  ma_lop?: string | null
+  giao_vien: string
+  bat_dau: string
+  ket_thuc: string
+  con_phut: number
+  trang_thai: GvTrangThaiBuoi
+  /** còn ≤ bấy nhiêu phút thì cảnh báo sắp hết giờ (0 = tắt) */
+  canh_bao_het_gio_phut?: number
+  gia_han_phut?: number
+  gia_han_con_lai_phut?: number
+  dem: Record<GvTrangThaiHs, number>
+  si_so: number
+  hoc_sinh: GvHocSinhBuoi[]
+  cap_nhat_luc: string
+}
+
+export interface GvSuKien {
+  id: string
+  tao_luc: string
+  luc: string
+  loai: string
+  muc_do: "info" | "canh_bao" | "vi_pham"
+  noi_dung: string
+}
+
+export interface GvDoiChieuMeet {
+  ngoai_cdc: string[]
+  vao_cdc_khong_co_trong_meet: string[]
+  sai_ma_meet: { ten_tren_meet: string; hoc_sinh_buoi_id: string; ma_dung: string }[]
+  khong_nhan_ra: string[]
+}
+
+export interface GvDiemDanh {
+  hoc_sinh_id: string
+  status: number
+  goi_y?: number | null
+  da_luu: boolean
+  vao_luc?: string | null
+  ma_hoc_sinh?: string | null
+  ho_ten?: string | null
 }

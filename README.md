@@ -10,6 +10,7 @@ CDC **không có backend riêng**:
 | App học sinh (Windows / macOS / Linux) | `code-dream-class/student-app` — Electron + TypeScript + React |
 | API lưu dữ liệu giám sát | `module-khamdoan/backend` — nhóm `/api/cdc/*` (bảng `cdc_*`, migration `0019_cdc_giam_sat_lop`) |
 | Màn hình GV / admin trực | `module-khamdoan/frontend` — `/qltt/giam-sat`, `/qltt/giam-sat/:buoiHocId`, `/qltt/truc`, `/qltt/cdc-cau-hinh` |
+| Chế độ giáo viên trong app | `student-app` — nút "Đăng nhập giáo viên": lớp của tôi, duyệt em xin vào lớp, giám sát buổi, điểm danh, cửa sổ nổi trên Meet. Gọi thẳng `/api/cdc/lop_cua_toi/*` + `/api/cdc/buoi/*` bằng tài khoản QLTT (`src/main/giaoVien.ts`, `src/renderer/src/giaoVien/`) |
 
 Chi tiết luồng và API: [docs/KIEN_TRUC.md](docs/KIEN_TRUC.md).
 

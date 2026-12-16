@@ -35,6 +35,7 @@ export function TrongBuoi({ phien }: { phien: TrangThaiPhien }) {
     if (tb.loai === "canh_bao" || tb.loai === "nhac_nho" || tb.loai === "thong_bao_lop") setHopThoai((ds) => [...ds, tb])
   }), [])
   useEffect(() => {
+    setConPhut(phutToi(v.ket_thuc)) // GV gia hạn: giờ kết thúc đổi thì cập nhật ngay
     const t = setInterval(() => setConPhut(phutToi(v.ket_thuc)), 15_000)
     return () => clearInterval(t)
   }, [v.ket_thuc])

@@ -24,6 +24,14 @@ export interface PhienDangHoc {
   batDauMs: number
 }
 
+/** Tài khoản giáo viên đăng nhập trên máy (chế độ giáo viên) */
+export interface PhienGvLuu {
+  tenDangNhap: string
+  accessToken: string
+  refreshToken?: string | null
+  quyen: string[]
+}
+
 export interface YeuCauCho {
   duong: string
   body: unknown
@@ -80,4 +88,7 @@ export const luuTru = {
   /** Các lời nhắc đã hiện (khoá -> lúc hiện), để mở lại máy không nhắc trùng */
   docDaNhac: () => doc<Record<string, number>>("da_nhac.dat", {}),
   ghiDaNhac: (d: Record<string, number>) => ghi("da_nhac.dat", d),
+  docGv: () => doc<PhienGvLuu | null>("giao_vien.dat", null),
+  ghiGv: (p: PhienGvLuu) => ghi("giao_vien.dat", p),
+  xoaGv: () => rmSync(file("giao_vien.dat"), { force: true }),
 }

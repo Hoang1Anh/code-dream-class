@@ -1,5 +1,7 @@
-import type { HoSoTomTat, TrangThaiPhien } from "@shared/types"
+import type { HoSoTomTat, PhienGv, TrangThaiPhien } from "@shared/types"
 import { useCallback, useEffect, useState } from "react"
+import { DangNhapGv } from "./giaoVien/DangNhapGv"
+import { GiaoVien } from "./giaoVien/GiaoVien"
 import { KichHoat } from "./manHinh/KichHoat"
 import { PhuHuynh } from "./manHinh/PhuHuynh"
 import { TrongBuoi } from "./manHinh/TrongBuoi"
@@ -16,6 +18,17 @@ export function App() {
   const [manHinh, setManHinh] = useState<ManHinh>({ ten: "vao_lop" })
   const [thongBaoKetThuc, setThongBaoKetThuc] = useState<string>()
   const [thongBaoXin, setThongBaoXin] = useState<string>()
+  /** Tài khoản giáo viên đăng nhập trên máy: undefined = đang đọc, null = không có */
+  const [gv, setGv] = useState<PhienGv | null>()
+  const [dangNhapGv, setDangNhapGv] = useState(false)
+
+  useEffect(() => {
+    void window.cdc.gv.phien().then(setGv)
+    return window.cdc.gv.onHetPhien((lyDo) => {
+      setGv(null)
+      if (lyDo) window.alert(lyDo)
+    })
+  }, [])
 
   const taiLai = useCallback(async () => {
     setPhien(await window.cdc.phienHienTai())
@@ -48,11 +61,15 @@ export function App() {
     })
   }, [taiLai])
 
-  if (dsHoSo === null) return null
+  if (dsHoSo === null || gv === undefined) return null
   if (phien) return <TrongBuoi phien={phien} />
+  if (gv) return <GiaoVien phien={gv} onDangXuat={() => setGv(null)} />
+  if (dangNhapGv) {
+    return <DangNhapGv hoSoHocSinh={dsHoSo[0]} onXong={(p) => { setGv(p); setDangNhapGv(false) }} onQuayLai={() => setDangNhapGv(false)} />
+  }
   if (dsHoSo.length === 0 || manHinh.ten === "kich_hoat") {
     return <KichHoat hoSoHienTai={dsHoSo[0]} onXong={(tb) => { setThongBaoXin(tb); setManHinh({ ten: "vao_lop" }); void taiLai() }}
-      onHuy={() => setManHinh({ ten: "vao_lop" })} />
+      onHuy={() => setManHinh({ ten: "vao_lop" })} onGiaoVien={() => setDangNhapGv(true)} />
   }
   if (manHinh.ten === "phu_huynh") {
     return <PhuHuynh hoSo={manHinh.hoSo} onQuayLai={() => setManHinh({ ten: "vao_lop", hoSoId: manHinh.hoSo.id })} />
@@ -62,6 +79,7 @@ export function App() {
       thongBao={thongBaoKetThuc} thongBaoXin={thongBaoXin} onDaVaoLop={taiLai}
       onThemHoSo={() => setManHinh({ ten: "kich_hoat" })} onPhuHuynh={(hoSo) => setManHinh({ ten: "phu_huynh", hoSo })}
       onLichHoc={(hoSo) => void window.cdc.moLich(hoSo.id)}
-      onDaDangXuat={() => { setThongBaoKetThuc(undefined); setManHinh({ ten: "vao_lop" }); void taiLai() }} />
+      onDaDangXuat={() => { setThongBaoKetThuc(undefined); setManHinh({ ten: "vao_lop" }); void taiLai() }}
+      onGiaoVien={() => setDangNhapGv(true)} />
   )
 }

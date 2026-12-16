@@ -1,5 +1,6 @@
 import type { CachDangNhap, HoSoTomTat, MaLopInfo } from "@shared/types"
 import { useState } from "react"
+import { ChonVaiTro } from "../thanhPhan/ChonVaiTro"
 import { Logo } from "../thanhPhan/Logo"
 
 const TAB: { id: CachDangNhap; ten: string; nhan: string; goiY: string; viDu: string }[] = [
@@ -22,8 +23,8 @@ type BuocMaLop = "ma" | "ai" | "ma_hv" | "da_hoc" | "thong_tin"
  * Mã lớp: nhập mã → "Em có Mã học viên không?" → có: nhập Mã HV · không: "Em đã học chưa?" → họ tên + ngày sinh
  * (chưa học thì điền thêm lớp, trường, SĐT phụ huynh) → xin vào lớp (thầy cô duyệt hoặc vào luôn).
  */
-export function KichHoat({ hoSoHienTai, onXong, onHuy }: {
-  hoSoHienTai?: HoSoTomTat; onXong: (thongBao?: string) => void; onHuy: () => void
+export function KichHoat({ hoSoHienTai, onXong, onHuy, onGiaoVien }: {
+  hoSoHienTai?: HoSoTomTat; onXong: (thongBao?: string) => void; onHuy: () => void; onGiaoVien: () => void
 }) {
   const [tab, setTab] = useState<CachDangNhap>("mat_khau")
   const [maHv, setMaHv] = useState("")
@@ -64,11 +65,6 @@ export function KichHoat({ hoSoHienTai, onXong, onHuy }: {
     }
   }
 
-  const moGiaoVien = async () => {
-    const kq = await window.cdc.moGiaoVien()
-    if (!kq.ok) setLoi(kq.loi)
-  }
-
   const doiTab = (moi: CachDangNhap) => { setTab(moi); setMa(""); setLop(undefined); setBuoc("ma"); setLoi(undefined) }
   const sua = (k: keyof typeof tt) => (e: React.ChangeEvent<HTMLInputElement>) => setTt({ ...tt, [k]: e.target.value })
 
@@ -91,15 +87,9 @@ export function KichHoat({ hoSoHienTai, onXong, onHuy }: {
             Đăng nhập một lần, máy sẽ ghi nhớ em. Sau đó em chỉ cần chọn lớp để vào học.
           </div>
         </div>
-        <div style={{ marginTop: "auto", paddingTop: 32, display: "flex", flexDirection: "column", gap: 8 }}>
-          <div style={{ fontSize: 15, color: "#DCCDF2" }}>Thầy cô dạy lớp?</div>
-          <button type="button" className="nut" style={{ height: 48, alignSelf: "flex-start" }} onClick={() => void moGiaoVien()}>
-            Đăng nhập giáo viên
-          </button>
-        </div>
       </div>
       <form className="vao-lop-phai" style={{ maxWidth: 720 }} onSubmit={(e) => { e.preventDefault(); void gui() }}>
-        <div style={{ height: 6, width: 120, borderRadius: 999, background: "linear-gradient(90deg,#0665BF,#25D9BC)" }} />
+        <ChonVaiTro vaiTro="hoc_sinh" onDoi={onGiaoVien} />
         <div style={{ fontSize: 36, fontWeight: 800, lineHeight: 1.2 }}>{tieuDe}</div>
         {hoSoHienTai && (
           <div className="loi" style={{ background: "#FFF6E5", color: "#8A5A00" }}>

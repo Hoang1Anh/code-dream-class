@@ -139,6 +139,19 @@ export class PhienHoc {
     this.mt.guiGiaoDien({ loai: "canh_bao", tieuDe, noiDung })
   }
 
+  /** GV gia hạn giờ dạy: server gửi giờ kết thúc mới -> dời đồng hồ, giờ tự mở khoá, giờ mở khoá khi mất mạng */
+  private capNhatGioKetThuc(res: NhipResponse) {
+    const v = this.phien.vaoLop
+    if (!res.ket_thuc || res.ket_thuc.slice(0, 19) === v.ket_thuc.slice(0, 19)) return
+    const cu = hhmm(msTuIsoVn(v.ket_thuc))
+    v.ket_thuc = res.ket_thuc
+    if (res.tu_mo_luc) v.tu_mo_luc = res.tu_mo_luc
+    if (res.offline_mo_khoa_luc) v.offline_mo_khoa_luc = res.offline_mo_khoa_luc
+    luuTru.ghiPhien(this.phien)
+    this.ghi("thong_tin", `Giờ kết thúc đổi ${cu} → ${hhmm(msTuIsoVn(v.ket_thuc))}`)
+    this.capNhatGiaoDien()
+  }
+
   private capNhatGiaoDien() {
     this.mt.guiGiaoDien({ loai: "trang_thai", trangThai: this.trangThai })
   }
@@ -176,6 +189,7 @@ export class PhienHoc {
         this.matMangTu = undefined
         this.capNhatGiaoDien()
       }
+      this.capNhatGioKetThuc(res)
       for (const l of res.lenh) this.thucHienLenh(l.loai, l.noi_dung)
       if (res.mo_khoa) return void this.ketThuc("Thầy cô đã kết thúc buổi học")
       if (msBayGio() >= msTuIsoVn(this.phien.vaoLop.tu_mo_luc)) {
