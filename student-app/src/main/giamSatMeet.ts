@@ -49,6 +49,10 @@ export const scriptBuocVaoMeet = (ten: string) => `(() => {
     const nut = Array.from(document.querySelectorAll("button, [role=button]")).filter(hien)
     const tim = (re) => nut.find((b) => re.test(nhan(b)))
     if (document.querySelector('[jsname="CQylAd"]') || tim(/leave call|rời khỏi cuộc gọi|rời cuộc gọi/)) return { buoc: "trong" }
+    // Meet từ chối khách (vd phòng chưa có ai của tổ chức): tải lại phòng để thử lại, không để em kẹt ở màn này
+    const chu = (document.body && document.body.innerText || "").toLowerCase()
+    if (/you can't join this video call|you can’t join this video call|bạn không thể tham gia cuộc gọi video này/.test(chu))
+      return { buoc: "thu_lai" }
     // hộp quảng cáo (hiệu ứng nền…) che nút -> đóng trước
     const deSau = tim(/^\\s*(not now|để sau|lúc khác)\\s*$/)
     if (deSau) return { buoc: "dong_hop", ...tam(deSau) }
@@ -71,7 +75,7 @@ export const scriptBuocVaoMeet = (ten: string) => `(() => {
   return { buoc: "" }
 })()`
 
-type BuocVaoMeet = { buoc: "" | "trong" | "dong_hop" | "khach" | "ten" | "tat_mic" | "vao"; x?: number; y?: number }
+type BuocVaoMeet = { buoc: "" | "trong" | "thu_lai" | "dong_hop" | "khach" | "ten" | "tat_mic" | "vao"; x?: number; y?: number }
 
 function bamThat(wc: WebContents, x: number, y: number) {
   wc.sendInputEvent({ type: "mouseMove", x, y })
@@ -80,7 +84,7 @@ function bamThat(wc: WebContents, x: number, y: number) {
 }
 
 /** Sau mỗi thao tác chờ Meet chuyển màn (bấm "khách" mất ~10 giây mới hiện ô tên) rồi mới thao tác tiếp */
-const CHO_SAU: Record<string, number> = { dong_hop: 1_500, khach: 15_000, ten: 1_500, tat_mic: 1_500, vao: 20_000 }
+const CHO_SAU: Record<string, number> = { thu_lai: 30_000, dong_hop: 1_500, khach: 15_000, ten: 1_500, tat_mic: 1_500, vao: 20_000 }
 
 export interface BaoMeet {
   (loai: "vao_meet" | "cho_meet" | "roi_meet" | "sai_ten_meet", noiDung: string, duLieu?: Record<string, string>): void
@@ -108,6 +112,7 @@ export class GiamSatMeet {
 
   private henKhach?: NodeJS.Timeout
   private nghiDen = 0
+  private thuLaiLuc = 0
   private dangLam = false
 
   /** Tự đưa em vào Meet: chọn khách -> điền tên chuẩn -> tắt mic -> bấm tham gia (mỗi lần gọi làm tối đa một bước) */
@@ -117,6 +122,17 @@ export class GiamSatMeet {
     this.dangLam = true
     try {
       const b = (await wc.executeJavaScript(scriptBuocVaoMeet(this.tenTrenMeet), false)) as BuocVaoMeet
+      if (b?.buoc === "thu_lai") {
+        // chờ một nhịp rồi mới tải lại (tránh tải liên tục khi phòng vẫn chưa cho khách vào)
+        if (this.thuLaiLuc === 0) this.thuLaiLuc = Date.now() + CHO_SAU.thu_lai
+        else if (Date.now() >= this.thuLaiLuc) {
+          this.thuLaiLuc = 0
+          void wc.loadURL(wc.getURL()).catch(() => undefined)
+          this.nghiDen = Date.now() + 10_000
+        }
+        return
+      }
+      this.thuLaiLuc = 0
       if (!b?.buoc || b.buoc === "trong" || b.x === undefined || b.y === undefined) return
       bamThat(wc, b.x, b.y)
       if (b.buoc === "ten") {

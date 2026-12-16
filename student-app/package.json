@@ -1,7 +1,7 @@
 {
   "name": "code-dream-class",
   "productName": "Code Dream Class",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "App học sinh Code Dream Class — vào lớp, khoá máy trong giờ học, gửi dữ liệu giám sát về QLTT",
   "main": "./out/main/index.js",
   "author": "Code Dream",
